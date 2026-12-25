@@ -1,0 +1,16 @@
+an unset variable is empty
+
+Check: go test -count=1 -run TestConfigMistakes ./cmd/mutpatch
+
+diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+--- a/internal/slot/slot.go
++++ b/internal/slot/slot.go
+@@ -220,7 +220,7 @@
+ 			return root
+ 		}
+ 		v, ok := os.LookupEnv(name)
+-		if !ok {
++		if !ok && false {
+ 			err = fmt.Errorf("env: %q uses $%s, which is not set. Write $$ for a dollar sign", value, name)
+ 		}
+ 		return v

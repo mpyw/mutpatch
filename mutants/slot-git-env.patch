@@ -1,0 +1,16 @@
+git variables reach the slot
+
+Check: go test -count=1 -run TestGitVariablesAreIgnored ./cmd/mutpatch
+
+diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+--- a/internal/slot/slot.go
++++ b/internal/slot/slot.go
+@@ -249,7 +249,7 @@
+ // cleanEnv is the environment without git's variables. A git hook sets GIT_DIR,
+ // which would point the slot's git at the user's repository.
+ func cleanEnv() []string {
+-	return slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "GIT_") })
++	return slices.DeleteFunc(os.Environ(), func(kv string) bool { return false && strings.HasPrefix(kv, "GIT_") })
+ }
+ 
+ // Remove deletes a folder with all in it, and folders that a check locked too.

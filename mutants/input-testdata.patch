@@ -1,0 +1,16 @@
+testdata is no input
+
+Check: go test -count=1 -run 'TestCache$' ./cmd/mutpatch
+
+diff --git a/internal/input/input.go b/internal/input/input.go
+--- a/internal/input/input.go
++++ b/internal/input/input.go
+@@ -224,7 +224,7 @@
+ 		}) {
+ 			maps.Copy(folders, g.folders[dir])
+ 			maps.Copy(files, g.files[dir])
+-			testdata = append(testdata, path.Join(dir, "testdata"))
++			_ = testdata
+ 		}
+ 	}
+ 	return func(file string) bool {

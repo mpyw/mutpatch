@@ -1,0 +1,16 @@
+a bug outside of the inputs is run
+
+Check: go test -count=1 -run TestInputsLeaveOutTheRest ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -215,7 +215,7 @@
+ func (s slots) mutant(ctx context.Context, worker int, set *input.Set, m mutant.Mutant) (v outcome.Verdict, overlay bool, err error) {
+ 	for _, file := range m.Files {
+ 		if _, ok := slices.BinarySearch(set.Files, file); !ok {
+-			if _, err := os.Lstat(filepath.Join(s.work.Snapshot, file)); err == nil {
++			if _, err := os.Lstat(filepath.Join(s.work.Snapshot, file)); err == nil && false {
+ 				return outcome.Verdict{Outcome: outcome.Inconclusive, Why: "the bug is in " + file + ", which is not among the inputs of the check"}, false, nil
+ 			}
+ 		}

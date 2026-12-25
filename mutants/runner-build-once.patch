@@ -1,0 +1,16 @@
+a build of the settings does not run with the bug
+
+Check: go test -count=1 -run TestEachMutantIsAsAlone ./cmd/mutpatch -rapid.seed=1 -rapid.checks=25 -rapid.nofailfile
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -277,7 +277,7 @@
+ // run runs the builds and then the check. It returns the last step that ran, what
+ // it printed, and how it ended.
+ func (c commands) run(ctx context.Context, s *slot.Slot, set *input.Set) (outcome.Step, []byte, error) {
+-	for _, build := range []string{set.Build, c.build} {
++	for _, build := range []string{c.build} {
+ 		if build != "" {
+ 			if out, err := s.Run(ctx, build); err != nil {
+ 				return outcome.Build, out, err

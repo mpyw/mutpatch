@@ -1,0 +1,16 @@
+every check may use an overlay
+
+Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
+
+diff --git a/internal/input/input.go b/internal/input/input.go
+--- a/internal/input/input.go
++++ b/internal/input/input.go
+@@ -91,7 +91,7 @@
+ 	hashes := hasher{root, map[string]string{}}
+ 	found := map[string]*Set{}
+ 	for check, rule := range wanted {
+-		set := &Set{Files: files, Build: rule.Build, Copy: rule.Copy, Overlay: rule.Overlay}
++		set := &Set{Files: files, Build: rule.Build, Copy: rule.Copy, Overlay: true}
+ 		if len(rule.Packages)+len(rule.Files) > 0 {
+ 			reads := graphs[rule.Tags].reads(rule.Packages)
+ 			set.Files = nil

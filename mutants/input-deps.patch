@@ -1,0 +1,16 @@
+what a package imports is no input
+
+Check: go test -count=1 -run 'TestCache$' ./cmd/mutpatch
+
+diff --git a/internal/input/input.go b/internal/input/input.go
+--- a/internal/input/input.go
++++ b/internal/input/input.go
+@@ -191,7 +191,7 @@
+ 			g.folders[dir] = map[string]bool{}
+ 			g.files[dir] = map[string]bool{"go.work": true, "go.work.sum": true, "vendor/modules.txt": true}
+ 		}
+-		for _, dep := range append(p.Deps, p.ImportPath) {
++		for _, dep := range append(p.Deps[:0], p.ImportPath) {
+ 			if d, ok := folders[plain(dep)]; ok {
+ 				g.folders[dir][d] = true
+ 				for _, file := range extra[d] {

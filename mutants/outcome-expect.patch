@@ -1,0 +1,16 @@
+a failure that Expect does not match counts as caught
+
+Check: go test -count=1 -run TestOutcomes ./cmd/mutpatch
+
+diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+--- a/internal/outcome/outcome.go
++++ b/internal/outcome/outcome.go
+@@ -60,7 +60,7 @@
+ 		return Verdict{Inconclusive, string(step) + " " + stopped(text, err) + ", so it proves nothing\n" + tail(text), nil}
+ 	case step == Build || !expected && goBuildRE.Match(text):
+ 		return Verdict{Broken, "the bug does not build, so the check never judged it\n" + tail(text), nil}
+-	case m.Expect != nil && !expected:
++	case false:
+ 		return Verdict{Inconclusive, "the check failed, but printed nothing that Expect matches\n" + tail(text), nil}
+ 	case m.Open != "":
+ 		return Verdict{Stale, "the check catches it now, so remove the Open trailer", failedTests(text)}

@@ -1,0 +1,16 @@
+a check that fails without the bug is trusted
+
+Check: go test -count=1 -run TestOutcomes ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -110,7 +110,7 @@
+ 				tasks <- func(worker int) error {
+ 					start := time.Now()
+ 					r := Result{Mutant: mutants[i]}
+-					if broken != nil {
++					if false {
+ 						r.Verdict = *broken
+ 					} else {
+ 						var err error

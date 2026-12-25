@@ -1,0 +1,16 @@
+a slot is used again
+
+Check: go test -count=1 -run TestEachMutantIsAsAlone ./cmd/mutpatch -rapid.seed=1 -rapid.checks=25 -rapid.nofailfile
+
+diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+--- a/internal/slot/slot.go
++++ b/internal/slot/slot.go
+@@ -143,7 +143,7 @@
+ // Clone copies the slot to dir, and replaces what is there. No bug is ever taken
+ // back out of a slot: a clone is used once, so nothing of one can reach another.
+ func (s *Slot) Clone(ctx context.Context, dir string) (*Slot, error) {
+-	if err := Remove(dir); err != nil {
++	if err := error(nil); err != nil {
+ 		return nil, err
+ 	}
+ 	return &Slot{dir, s.cfg}, copyTree(ctx, s.dir, dir)

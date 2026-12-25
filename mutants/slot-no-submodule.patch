@@ -1,0 +1,16 @@
+a submodule is left out
+
+Check: go test -count=1 -run TestSubmoduleIsCopied ./cmd/mutpatch
+
+diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+--- a/internal/slot/slot.go
++++ b/internal/slot/slot.go
+@@ -64,7 +64,7 @@
+ 		}
+ 		// A submodule, or a repository that is not one yet. Without a .git it is not
+ 		// checked out, and git would list the files of root.
+-		if _, err := os.Lstat(filepath.Join(full, ".git")); err != nil {
++		if true {
+ 			continue
+ 		}
+ 		inner, err := snapshotNames(ctx, full)

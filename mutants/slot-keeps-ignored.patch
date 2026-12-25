@@ -1,0 +1,18 @@
+ignored files outlive a mutant
+
+Check: go test -count=1 -run TestEachMutantIsAsAlone ./cmd/mutpatch -rapid.seed=1 -rapid.checks=25 -rapid.nofailfile
+
+diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+--- a/internal/slot/slot.go
++++ b/internal/slot/slot.go
+@@ -143,8 +143,8 @@
+ // Clone copies the slot to dir, and replaces what is there. No bug is ever taken
+ // back out of a slot: a clone is used once, so nothing of one can reach another.
+ func (s *Slot) Clone(ctx context.Context, dir string) (*Slot, error) {
+-	if err := Remove(dir); err != nil {
+-		return nil, err
++	if git(ctx, dir, "", "reset", "-q", "--hard", "HEAD~") == nil {
++		return &Slot{dir, s.cfg}, git(ctx, dir, "", "clean", "-qffd")
+ 	}
+ 	return &Slot{dir, s.cfg}, copyTree(ctx, s.dir, dir)
+ }

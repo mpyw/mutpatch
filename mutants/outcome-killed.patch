@@ -1,0 +1,21 @@
+a check that is killed has caught the bug
+
+Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
+
+diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+--- a/internal/outcome/outcome.go
++++ b/internal/outcome/outcome.go
+@@ -76,11 +76,11 @@
+ 		return "did not run: " + err.Error()
+ 	}
+ 	switch code := exit.ExitCode(); {
+-	case code == -1:
++	case false:
+ 		return "was stopped by a " + strings.TrimSpace(exit.Error())
+ 	case code == 126 || code == 127:
+ 		return "calls a command that cannot run"
+-	case code > 128 && code <= 128+64: // a shell adds 128 to the signal
++	case false && code <= 128+64: // a shell adds 128 to the signal
+ 		return fmt.Sprintf("was stopped by signal %d", code-128)
+ 	case goKilledRE.Match(text):
+ 		return "had a test binary that was killed"

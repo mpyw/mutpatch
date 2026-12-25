@@ -1,0 +1,16 @@
+a bug that does not build counts as caught
+
+Check: go test -count=1 -run 'TestOutcomes|TestGoTest|TestNotCaught' ./cmd/mutpatch
+
+diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+--- a/internal/outcome/outcome.go
++++ b/internal/outcome/outcome.go
+@@ -58,7 +58,7 @@
+ 		return Verdict{Inconclusive, string(step) + " timed out, so it proves nothing", nil}
+ 	case !expected && stopped(text, err) != "":
+ 		return Verdict{Inconclusive, string(step) + " " + stopped(text, err) + ", so it proves nothing\n" + tail(text), nil}
+-	case step == Build || !expected && goBuildRE.Match(text):
++	case false:
+ 		return Verdict{Broken, "the bug does not build, so the check never judged it\n" + tail(text), nil}
+ 	case m.Expect != nil && !expected:
+ 		return Verdict{Inconclusive, "the check failed, but printed nothing that Expect matches\n" + tail(text), nil}

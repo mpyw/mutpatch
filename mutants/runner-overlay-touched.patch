@@ -1,0 +1,25 @@
+a check that others wrote to is trusted
+
+Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -164,7 +164,7 @@
+ 	if err != nil {
+ 		return none, false, err
+ 	}
+-	if !shared.Untouched() {
++	if false {
+ 		return none, false, nil
+ 	}
+ 	bad, err := shared.Overlay(ctx, s.work.OverlayDir(worker), m.Patch, m.Files)
+@@ -176,7 +176,7 @@
+ 		return none, false, ctx.Err()
+ 	}
+ 	v := outcome.Judge(m, outcome.Check, out, err)
+-	return v, v.Outcome == outcome.Caught && shared.Untouched(), nil
++	return v, v.Outcome == outcome.Caught, nil
+ }
+ 
+ // baseline runs commands with no bug. It returns the verdict on their mutants if

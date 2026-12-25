@@ -1,0 +1,16 @@
+vet judges the bug
+
+Check: go test -count=1 -run TestVetDoesNotJudge ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -256,7 +256,7 @@
+ 	}
+ 	// go test runs vet before the tests. It takes time for each bug, and one that
+ 	// it reports never gets to the tests.
+-	flags += " -vet=off"
++	flags += ""
+ 	// Go keeps the result of a test by the files that it saw the test open, which
+ 	// are not those of a program that the test runs.
+ 	flags += " -count=1"

@@ -1,0 +1,16 @@
+a check with a missing tool has caught the bug
+
+Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
+
+diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+--- a/internal/outcome/outcome.go
++++ b/internal/outcome/outcome.go
+@@ -78,7 +78,7 @@
+ 	switch code := exit.ExitCode(); {
+ 	case code == -1:
+ 		return "was stopped by a " + strings.TrimSpace(exit.Error())
+-	case code == 126 || code == 127:
++	case code == 126:
+ 		return "calls a command that cannot run"
+ 	case code > 128 && code <= 128+64: // a shell adds 128 to the signal
+ 		return fmt.Sprintf("was stopped by signal %d", code-128)

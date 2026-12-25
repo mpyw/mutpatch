@@ -1,0 +1,16 @@
+the contents of the inputs are not in the key
+
+Check: go test -count=1 -run 'TestCache$' ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -239,7 +239,7 @@
+ 	}
+ 	data, err := json.Marshal([]any{
+ 		4, runtime.GOOS, runtime.GOARCH, tools, env, cfg.FailFast,
+-		set.ID, set.Digest, m.Check, m.Build, m.Open, expect, m.Patch,
++		set.ID, "", m.Check, m.Build, m.Open, expect, m.Patch,
+ 	})
+ 	if err != nil {
+ 		return "", err

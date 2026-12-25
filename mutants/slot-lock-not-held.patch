@@ -1,0 +1,16 @@
+a killed run lets go of its folder
+
+Check: go test -count=1 -run TestNextRunAfterAKill ./cmd/mutpatch
+
+diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+--- a/internal/slot/slot.go
++++ b/internal/slot/slot.go
+@@ -188,7 +188,7 @@
+ 		cmd.Env = append(cmd.Env, key+"="+expanded)
+ 	}
+ 	cmd.Env = append(cmd.Env, "PWD="+s.dir)
+-	if s.cfg.Lock != nil {
++	if s.cfg.Lock != nil && false {
+ 		cmd.ExtraFiles = []*os.File{s.cfg.Lock}
+ 	}
+ 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

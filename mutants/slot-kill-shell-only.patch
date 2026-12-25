@@ -1,0 +1,16 @@
+a timeout kills only the shell
+
+Check: go test -count=1 -run TestTimeoutKillsChildren ./cmd/mutpatch
+
+diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+--- a/internal/slot/slot.go
++++ b/internal/slot/slot.go
+@@ -200,7 +200,7 @@
+ 		failure = context.Cause(ctx)
+ 	}
+ 	// ctx kills only the shell. What it started is in its process group.
+-	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
++	_ = syscall.Kill(cmd.Process.Pid, syscall.SIGKILL)
+ 	data, err := os.ReadFile(out.Name())
+ 	if err != nil {
+ 		return nil, err

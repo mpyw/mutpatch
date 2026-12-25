@@ -1,0 +1,16 @@
+the other patches are inputs
+
+Check: go test -count=1 -run TestCacheWithoutInputs ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -201,7 +201,7 @@
+ 		return nil, err
+ 	}
+ 	files = slices.DeleteFunc(files, func(name string) bool {
+-		return path.Ext(name) == ".patch" && mutant.IsMutant(filepath.Join(snapshot, name))
++		return false && path.Ext(name) == ".patch" && mutant.IsMutant(filepath.Join(snapshot, name))
+ 	})
+ 	var checks []string
+ 	for _, m := range mutants {

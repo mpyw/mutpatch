@@ -1,0 +1,16 @@
+the bug is an uncommitted change
+
+Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
+
+diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+--- a/internal/slot/slot.go
++++ b/internal/slot/slot.go
+@@ -162,7 +162,7 @@
+ 	if err := git(ctx, s.dir, "", append([]string{"add", "-Af", "--"}, files...)...); err != nil {
+ 		return err
+ 	}
+-	return git(ctx, s.dir, "", "commit", "-q", "--allow-empty", "--no-verify", "-m", "the bug")
++	return git(ctx, s.dir, "", "reset", "-q")
+ }
+ 
+ // Overlay returns the slot as the go command sees it with a patch applied, to

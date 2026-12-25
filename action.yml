@@ -1,0 +1,91 @@
+name: mutpatch
+description: Seed bugs that are patch files, and require a check to catch each one
+author: mpyw
+
+branding:
+  icon: target
+  color: red
+
+inputs:
+  args:
+    description: >-
+      Arguments for mutpatch, one on each line, such as --jobs=4 or a folder of
+      mutants. An option and its value go on one line, with an equals sign.
+    default: ''
+  shard:
+    description: Run only a part of the mutants, given as K/N. Use it with a matrix.
+    default: 1/1
+  working-directory:
+    description: The root of the repository to check.
+    default: .
+  cache:
+    description: Whether to keep results between runs.
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    # The caller may have pinned a mutpatch, with mise for one. It is run and not
+    # only looked for, since a shim of mise can be there with no version set.
+    # Otherwise it is built from the source of this action. The Go of the caller
+    # stays as it is: it fetches the one that go.mod names.
+    - name: Find or build mutpatch
+      id: mutpatch
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        GOTOOLCHAIN: auto
+        GOFLAGS: ''
+        GOWORK: 'off'
+      run: |
+        if version=$(mutpatch --version 2>/dev/null); then
+          echo "Using the installed $version"
+          echo "command=mutpatch" >> "$GITHUB_OUTPUT"
+        else
+          go build -C "$ACTION_PATH" -o "$RUNNER_TEMP/mutpatch/bin/mutpatch" ./cmd/mutpatch
+          echo "command=$RUNNER_TEMP/mutpatch/bin/mutpatch" >> "$GITHUB_OUTPUT"
+        fi
+
+    # Pinned to a commit: a caller who pins this action cannot see this line.
+    - name: Restore results
+      id: restore
+      if: inputs.cache == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/mutpatch/cache/results
+        key: mutpatch-${{ runner.os }}-${{ runner.arch }}-${{ inputs.shard }}-none
+        restore-keys: mutpatch-${{ runner.os }}-${{ runner.arch }}-${{ inputs.shard }}-
+
+    - name: Run mutpatch
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MUTPATCH: ${{ steps.mutpatch.outputs.command }}
+        ARGS: ${{ inputs.args }}
+        SHARD: ${{ inputs.shard }}
+        CACHE: ${{ inputs.cache }}
+        MUTPATCH_CACHE_DIR: ${{ runner.temp }}/mutpatch/cache
+      run: |
+        args=("--shard=$SHARD")
+        if [[ "$CACHE" != true ]]; then args+=(--no-cache); fi
+        while IFS= read -r arg; do
+          if [[ -n "$arg" ]]; then args+=("$arg"); fi
+        done <<< "$ARGS"
+        "$MUTPATCH" "${args[@]}"
+
+    # The mutants that passed need not run again after a run that failed.
+    - name: Name the results
+      id: results
+      if: always() && inputs.cache == 'true'
+      shell: bash
+      run: |
+        cd "$RUNNER_TEMP/mutpatch/cache/results" 2>/dev/null || exit 0
+        echo "hash=$(find . -type f | LC_ALL=C sort | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+
+    - name: Save results
+      if: always() && steps.results.outputs.hash != '' && !endsWith(steps.restore.outputs.cache-matched-key, steps.results.outputs.hash)
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/mutpatch/cache/results
+        key: mutpatch-${{ runner.os }}-${{ runner.arch }}-${{ inputs.shard }}-${{ steps.results.outputs.hash }}

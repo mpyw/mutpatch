@@ -1,0 +1,16 @@
+go test answers from its own cache
+
+Check: go test -count=1 -run TestGoTestCacheIsOff ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -259,7 +259,7 @@
+ 	flags += " -vet=off"
+ 	// Go keeps the result of a test by the files that it saw the test open, which
+ 	// are not those of a program that the test runs.
+-	flags += " -count=1"
++	flags += ""
+ 	if cfg.FailFast {
+ 		flags += " -failfast"
+ 	}

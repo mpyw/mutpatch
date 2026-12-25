@@ -1,0 +1,16 @@
+a bug that an overlay hides is not tried in a copy
+
+Check: go test -count=1 -run TestOverlay ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -176,7 +176,7 @@
+ 		return none, false, ctx.Err()
+ 	}
+ 	v := outcome.Judge(m, outcome.Check, out, err)
+-	return v, v.Outcome == outcome.Caught && shared.Untouched(), nil
++	return v, shared.Untouched(), nil
+ }
+ 
+ // baseline runs commands with no bug. It returns the verdict on their mutants if

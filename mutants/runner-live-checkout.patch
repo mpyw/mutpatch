@@ -1,0 +1,15 @@
+an edit during the run reaches the checks
+
+Check: go test -count=1 -run TestEditDuringARunIsNotSeen ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -64,6 +64,7 @@
+ 		return nil, err
+ 	}
+ 
++	work.Snapshot = cfg.Root
+ 	results := make([]Result, len(mutants))
+ 	keys := make([]string, len(mutants))
+ 	kept := store.Store{Dir: filepath.Join(cfg.CacheDir, "results")}
