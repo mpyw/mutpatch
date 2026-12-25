@@ -36,7 +36,9 @@ jobs:
           go-version-file: go.mod
 
       - name: Run tests with coverage
-        run: go test -v -race -coverprofile=coverage.txt -covermode=atomic -coverpkg=./... ./...
+        run: ./coverage.sh
+        env:
+          GOTESTFLAGS: -v -race
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7

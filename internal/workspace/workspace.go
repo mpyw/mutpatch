@@ -30,16 +30,13 @@ type Workspace struct {
 // another gets a temporary one. So does a run after one that was killed, while
 // the commands of that one go on.
 func Open(cacheDir, root string) (*Workspace, error) {
-	root, err := filepath.Abs(root)
-	if err != nil {
-		return nil, err
-	}
 	parent := filepath.Join(cacheDir, "work")
-	if err := os.MkdirAll(parent, 0o755); err != nil {
-		return nil, err
+	err := os.MkdirAll(parent, 0o755)
+	if err == nil {
+		// A test may compare its working directory with a resolved path.
+		parent, err = filepath.EvalSymlinks(parent)
 	}
-	// A test may compare its working directory with a resolved path.
-	if parent, err = filepath.EvalSymlinks(parent); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	dir := filepath.Join(parent, fmt.Sprintf("%x", sha256.Sum256([]byte(root)))[:16])

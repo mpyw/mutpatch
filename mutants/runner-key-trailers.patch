@@ -5,12 +5,12 @@ Check: go test -count=1 -run TestEachMutantIsAsAlone ./cmd/mutpatch -rapid.seed=
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -239,7 +239,7 @@
+@@ -284,7 +284,7 @@
  	}
- 	data, err := json.Marshal([]any{
- 		4, runtime.GOOS, runtime.GOARCH, tools, env, cfg.FailFast,
+ 	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%#v", []any{
+ 		5, runtime.GOOS, runtime.GOARCH, tools, env, cfg.FailFast,
 -		set.ID, set.Digest, m.Check, m.Build, m.Open, expect, m.Patch,
 +		set.ID, set.Digest, m.Check, "", "", expect, m.Patch,
- 	})
- 	if err != nil {
- 		return "", err
+ 	}))), nil
+ }
+ 

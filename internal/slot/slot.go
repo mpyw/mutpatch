@@ -9,8 +9,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
+	"math"
 	"os"
 	"os/exec"
 	"path"
@@ -119,14 +121,11 @@ func New(ctx context.Context, snapshot, dir string, files, extra []string, cfg C
 	for _, name := range extra {
 		fmt.Fprintf(&exclude, "/%s\n", filepath.ToSlash(filepath.Clean(name)))
 	}
-	if err := git(ctx, dir, "", "init", "-q", "--template="); err != nil {
-		return nil, err
-	}
 	info := filepath.Join(dir, ".git", "info")
-	if err := os.MkdirAll(info, 0o755); err != nil {
+	if err := errors.Join(os.MkdirAll(info, 0o755), os.WriteFile(filepath.Join(info, "exclude"), []byte(exclude.String()), 0o644)); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(info, "exclude"), []byte(exclude.String()), 0o644); err != nil {
+	if err := git(ctx, dir, "", "init", "-q", "--template="); err != nil {
 		return nil, err
 	}
 	if have.Len() > 0 {
@@ -186,25 +185,17 @@ func (s *Slot) Overlay(ctx context.Context, dir string, patch []byte, files []st
 	replace := map[string]string{}
 	for _, name := range files {
 		to := filepath.Join(dir, name)
-		if _, err := os.Lstat(to); errors.Is(err, fs.ErrNotExist) {
+		if _, err := os.Lstat(to); err != nil {
 			to = "" // the patch deletes it
-		} else if err != nil {
-			return nil, err
 		}
 		replace[filepath.Join(s.dir, name)] = to
 	}
-	data, err := json.Marshal(map[string]any{"Replace": replace})
-	if err != nil {
-		return nil, err
-	}
+	data, _ := json.Marshal(map[string]map[string]string{"Replace": replace}) // strings always encode
 	file := filepath.Join(dir, "overlay.json")
-	if err := os.WriteFile(file, data, 0o644); err != nil {
-		return nil, err
-	}
 	seen := *s
 	seen.cfg.Env = maps.Clone(s.cfg.Env)
 	seen.cfg.Env["GOFLAGS"] += " '-overlay=" + strings.ReplaceAll(file, "$", "$$") + "'"
-	return &seen, nil
+	return &seen, os.WriteFile(file, data, 0o644)
 }
 
 // State changes when a file of the slot does. A file that came and went shows in
@@ -219,10 +210,9 @@ func (s *Slot) State() (string, error) {
 			return fs.SkipDir // git refreshes its index when asked for changes
 		}
 		info, err := d.Info()
-		if err != nil {
-			return err
+		if err == nil {
+			_, err = fmt.Fprintf(sum, "%q %v %d %d\n", path, info.Mode(), info.Size(), info.ModTime().UnixNano())
 		}
-		_, err = fmt.Fprintf(sum, "%q %v %d %d\n", path, info.Mode(), info.Size(), info.ModTime().UnixNano())
 		return err
 	})
 	return hex.EncodeToString(sum.Sum(nil)), err
@@ -268,11 +258,8 @@ func (s *Slot) Run(ctx context.Context, command string) ([]byte, error) {
 	}
 	// ctx kills only the shell. What it started is in its process group.
 	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-	data, err := os.ReadFile(out.Name())
-	if err != nil {
-		return nil, err
-	}
-	return data, failure
+	data, err := io.ReadAll(io.NewSectionReader(out, 0, math.MaxInt64))
+	return data, errors.Join(failure, err)
 }
 
 // ExpandEnv replaces $NAME and ${NAME} with the variables of the environment,
@@ -344,7 +331,7 @@ func withStderr(err error) error {
 // whether there is one: a tracked file may be deleted in the checkout.
 func copyFile(from, to string) (bool, error) {
 	info, err := os.Lstat(from)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) { // a file may stand for its folder
 		return false, nil
 	}
 	if err != nil {
@@ -358,10 +345,7 @@ func copyFile(from, to string) (bool, error) {
 	}
 	if info.Mode()&fs.ModeSymlink != 0 {
 		target, err := os.Readlink(from)
-		if err != nil {
-			return false, err
-		}
-		return true, os.Symlink(target, to)
+		return true, errors.Join(err, os.Symlink(target, to))
 	}
 	data, err := os.ReadFile(from)
 	if err != nil {

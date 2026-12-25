@@ -7,6 +7,6 @@ mutpatch seeds bugs, each a patch file, and requires a check to catch each one. 
 - All that a run knows of the checkout comes from its snapshot. Reading the checkout again would let an edit during the run into the cache.
 - `TestEachMutantIsAsAlone` holds each outcome to that of a plain run alone. Extend its steps when a feature adds a way for mutants to meet.
 
-Run `go test ./...`, and `go run ./cmd/mutpatch` for the mutants of mutpatch itself. When a refactoring moves the lines of a mutant, make its patch again. Keep the README in sync with the behavior.
+Run `./coverage.sh`, which runs the tests and fails on a statement that none covers, and `go run ./cmd/mutpatch` for the mutants of mutpatch itself. When a refactoring moves the lines of a mutant, make its patch again. Keep the README in sync with the behavior.
 
 This repository runs declscope with `qualify: ondemand` and `exported: true`. Read `.agents/skills/declscope-authoring/SKILL.md` before adding, naming, or moving a declaration. Do not add `//declscope:core` to silence a naming report: put the code in a file named for its concept.

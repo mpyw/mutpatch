@@ -68,6 +68,7 @@ func TestNotCaught(t *testing.T) {
 		"go build does not build":        {files: trustGo("", map[string]string{"mutants/1.patch": strings.Replace(broken, "CHECK", "go build ./... && go test .", 1)}), want: "BROKEN"},
 		"go vet does not build":          {files: trustGo("", map[string]string{"mutants/1.patch": strings.Replace(broken, "CHECK", "go vet .", 1)}), want: "BROKEN"},
 		"a quote in the cache folder":    {files: trustGo("go test .", nil), env: map[string]string{"MUTPATCH_CACHE_DIR": "o'brien"}, want: "MISSED"},
+		"no folder for temporary files":  {files: trustGo("true", nil), env: map[string]string{"TMPDIR": "none"}, want: "BROKEN"},
 		"a space in the cache folder":    {files: trustGo("go test .", nil), env: map[string]string{"MUTPATCH_CACHE_DIR": "a b"}, want: "MISSED"},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -279,6 +279,19 @@ func TestReport(t *testing.T) {
 			t.Errorf("no %q in:\n%s", want, colored)
 		}
 	}
+	// A file is no terminal.
+	t.Setenv("GITHUB_ACTIONS", "")
+	file, err := os.Create(filepath.Join(t.TempDir(), "out"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	runCommand(t.Context(), []string{"mutpatch"}, file, file)
+	if data, err := os.ReadFile(file.Name()); err != nil || !strings.Contains(string(data), "caught") || strings.Contains(string(data), "\033") {
+		t.Errorf("%v in the file:\n%s", err, data)
+	}
+	if err := file.Close(); err != nil {
+		t.Error(err)
+	}
 	if strings.Contains(plain, "\033") {
 		t.Errorf("colors in spite of NO_COLOR:\n%s", plain)
 	}

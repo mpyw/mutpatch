@@ -3,6 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,12 +31,13 @@ func checkoutGit(t *testing.T, args ...string) {
 
 // A check gets each kind of file as it is in the checkout.
 func TestKindsOfFiles(t *testing.T) {
-	check := "test -L link && test -x run.sh && test ! -e gone && test ! -e sub/f.txt && test -e out/a && test -e out/in/b && test ! -e out/out && grep -q good link"
+	check := "test -L link && test -x run.sh && test ! -e gone && test -f folder && test ! -e sub/f.txt && test -e out/a && test -e out/in/b && test ! -e out/out && grep -q good link"
 	commandRepo(t, map[string]string{
 		".gitignore":      "out/\n",
-		".mutpatch.yaml":  "copy: [out, out/in]\nchecks: [{match: link, files: [f.txt, link, run.sh, sub, gone]}]\n",
+		".mutpatch.yaml":  "copy: [out, out/in]\nchecks: [{match: link, files: [f.txt, link, run.sh, sub, gone, folder]}]\n",
 		"f.txt":           "good\n",
 		"gone":            "",
+		"folder/file":     "", // a file takes the place of its folder
 		"run.sh":          "",
 		"out/a":           "",
 		"out/in/b":        "",
@@ -51,7 +55,7 @@ func TestKindsOfFiles(t *testing.T) {
 	if err := os.Mkdir("sub", 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove("gone"); err != nil {
+	if err := errors.Join(os.Remove("gone"), os.RemoveAll("folder"), os.WriteFile("folder", nil, 0o644)); err != nil {
 		t.Fatal(err)
 	}
 	for _, cached := range []bool{false, true} {
@@ -94,15 +98,29 @@ func TestSetupErrors(t *testing.T) {
 		spoil  func(cache string) error
 		want   string
 	}{
-		"no repository":         {spoil: func(string) error { return os.RemoveAll(".git") }, want: "list the files of ."},
+		"no repository":         {spoil: func(string) error { return os.RemoveAll(".git") }, want: "list the files of"},
 		"unreadable file":       {spoil: func(string) error { return os.Chmod("f.txt", 0) }, want: "permission denied"},
 		"settings are a folder": {spoil: func(string) error { return os.Mkdir(".mutpatch.yaml", 0o755) }, want: "is a directory"},
 		"cache is a file":       {spoil: func(cache string) error { return os.WriteFile(cache, nil, 0o644) }, want: "not a directory"},
 		"results are a file":    {spoil: func(cache string) error { return os.MkdirAll(cache, 0o755) }, args: []string{"--cache-dir", "f.txt"}, want: "not a directory"},
 		"no such package":       {config: "checks: [{match: grep, packages: [none]}]\n", want: "list the packages of checks"},
 		"no file to copy":       {config: "copy: [none]\n", want: "no such file"},
-		"bad --run":             {args: []string{"--run", "("}, want: "--run"},
-		"no cache folder":       {spoil: func(string) error { return os.Unsetenv("MUTPATCH_CACHE_DIR") }, want: "use --cache-dir"},
+		"broken submodule": {spoil: func(string) error {
+			return errors.Join(os.Mkdir("sub", 0o755), os.WriteFile("sub/.git", []byte("gitdir: /none\n"), 0o644), exec.Command("git", "update-index", "--add", "--cacheinfo", "160000,1234567890123456789012345678901234567890,sub").Run())
+		}, want: "/sub: "},
+		"go list is garbage": {config: "checks: [{match: grep, packages: [.]}]\n", spoil: func(string) error {
+			if err := errors.Join(os.Mkdir("bin", 0o755), os.WriteFile("bin/go", []byte("#!/bin/sh\necho garbage\n"), 0o755)); err != nil {
+				return err
+			}
+			dir, err := filepath.Abs("bin")
+			return errors.Join(err, os.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH")))
+		}, want: "invalid character"},
+		"lock is a folder": {spoil: func(cache string) error {
+			root, err := os.Getwd()
+			return errors.Join(err, os.MkdirAll(filepath.Join(cache, "work", fmt.Sprintf("%x", sha256.Sum256([]byte(root)))[:16]+".lock"), 0o755))
+		}, want: "is a directory"},
+		"bad --run":       {args: []string{"--run", "("}, want: "--run"},
+		"no cache folder": {spoil: func(string) error { return os.Unsetenv("MUTPATCH_CACHE_DIR") }, want: "use --cache-dir"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if name == "unreadable file" && os.Getuid() == 0 {
@@ -118,6 +136,7 @@ func TestSetupErrors(t *testing.T) {
 			commandRepo(t, files)
 			cache := filepath.Join(t.TempDir(), "cache")
 			t.Setenv("MUTPATCH_CACHE_DIR", cache)
+			t.Setenv("PATH", os.Getenv("PATH")) // put back after spoil
 			if name == "no cache folder" {
 				t.Setenv("HOME", "")
 				t.Setenv("XDG_CACHE_HOME", "")
@@ -245,6 +264,68 @@ func TestInterruptAtAnyTime(t *testing.T) {
 		}
 		if code != 2 || strings.Contains(out.String(), "caught  ") {
 			t.Fatalf("after %v: exit %d:\n%s", after, code, out.String())
+		}
+	}
+}
+
+// The working folder can be gone, as in a shell that stays in a deleted one.
+func TestFolderIsGone(t *testing.T) {
+	patch := filepath.Join(t.TempDir(), "1.patch")
+	checkoutWrite(t, patch, commandPatch("Check: true", "good", "bad"))
+	for _, cache := range []string{"relative", t.TempDir()} {
+		commandRepo(t, nil)
+		dir, err := os.Getwd()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PWD", "")
+		if err := os.RemoveAll(dir); err != nil {
+			t.Fatal(err)
+		}
+		if code, out := commandExec(t, "--cache-dir", cache, patch); code != 2 || !strings.HasPrefix(out, "mutpatch: ") {
+			t.Errorf("%s: exit %d:\n%s", cache, code, out)
+		}
+		t.Chdir(t.TempDir())
+	}
+}
+
+// The run is stopped during each command in turn: builds, baselines, and checks,
+// in a shared copy and in others.
+func TestInterruptDuringEachCommand(t *testing.T) {
+	log, stop := filepath.Join(t.TempDir(), "log"), filepath.Join(t.TempDir(), "stop")
+	command := `echo >>"$LOG"; if [ $(wc -l <"$LOG") -eq "$STOP_AT" ]; then touch "$STOP"; sleep 60; fi; true`
+	commandRepo(t, map[string]string{
+		".mutpatch.yaml":  "build: |-\n  " + command + "\nchecks: [{match: x.go, files: [x.go], overlay: true}, {match: y.go, files: [x.go]}]\n",
+		"x.go":            "good\n",
+		"mutants/1.patch": strings.ReplaceAll(commandPatch("Check: "+command+" # x.go", "good", "bad"), "f.txt", "x.go"),
+		"mutants/2.patch": strings.ReplaceAll(commandPatch("Check: "+command+" # y.go", "good", "bad"), "f.txt", "x.go"),
+	})
+	t.Setenv("LOG", log)
+	t.Setenv("STOP", stop)
+	for at := 1; ; at++ {
+		t.Setenv("STOP_AT", strconv.Itoa(at))
+		checkoutWrite(t, log, "")
+		ctx, cancel := context.WithCancel(t.Context())
+		go func() {
+			for ctx.Err() == nil {
+				if os.Remove(stop) == nil {
+					cancel()
+				}
+				time.Sleep(5 * time.Millisecond)
+			}
+		}()
+		var out bytes.Buffer
+		code := runCommand(ctx, []string{"mutpatch", "-j", "1"}, &out, &out)
+		stopped := ctx.Err() != nil
+		cancel()
+		if !stopped {
+			if at < 8 || code != 1 || strings.Count(out.String(), "\nMISSED") != 2 {
+				t.Errorf("command %d is none, exit %d:\n%s", at, code, out.String())
+			}
+			return
+		}
+		if code != 2 || strings.Contains(out.String(), "caught  ") {
+			t.Errorf("stopped at command %d, exit %d:\n%s", at, code, out.String())
 		}
 	}
 }

@@ -45,16 +45,8 @@ type Set struct {
 }
 
 // Resolve finds the set of each check. files are those of the checkout at root,
-// sorted. The first rule that matches a check counts, and rest when none does.
+// sorted. root is absolute, with no symlink in it, as the go command names it. The first rule that matches a check counts, and rest when none does.
 func Resolve(ctx context.Context, root string, files []string, rules []Rule, rest Rule, checks []string) (map[string]*Set, error) {
-	root, err := filepath.Abs(root)
-	if err != nil {
-		return nil, err
-	}
-	if root, err = filepath.EvalSymlinks(root); err != nil {
-		return nil, err
-	}
-
 	wanted := map[string]Rule{}
 	packages := map[string][]string{} // by tags
 	for _, check := range checks {
@@ -82,9 +74,11 @@ func Resolve(ctx context.Context, root string, files []string, rules []Rule, res
 			continue
 		}
 		slices.Sort(patterns)
-		if graphs[tags], err = load(ctx, root, tags, slices.Compact(patterns)); err != nil {
+		g, err := load(ctx, root, tags, slices.Compact(patterns))
+		if err != nil {
 			return nil, err
 		}
+		graphs[tags] = g
 	}
 
 	sets := map[string]*Set{} // by ID
@@ -101,18 +95,17 @@ func Resolve(ctx context.Context, root string, files []string, rules []Rule, res
 				}
 			}
 		}
-		id := sha256.New()
-		if err := json.NewEncoder(id).Encode([]any{set.Files, set.Build, set.Copy, set.Overlay}); err != nil {
-			return nil, err
-		}
-		set.ID = hex.EncodeToString(id.Sum(nil))[:16]
+		id := sha256.Sum256(fmt.Appendf(nil, "%q %q %q %v", set.Files, set.Build, set.Copy, set.Overlay))
+		set.ID = hex.EncodeToString(id[:])[:16]
 		if known, ok := sets[set.ID]; ok {
 			found[check] = known
 			continue
 		}
-		if set.Digest, err = hashes.set(set); err != nil {
+		digest, err := hashes.set(set)
+		if err != nil {
 			return nil, err
 		}
+		set.Digest = digest
 		sets[set.ID], found[check] = set, set
 	}
 	return found, nil
@@ -281,11 +274,7 @@ func (h hasher) set(s *Set) (string, error) {
 			if err != nil || d.IsDir() {
 				return err
 			}
-			rel, err := filepath.Rel(h.root, p)
-			if err != nil {
-				return err
-			}
-			return add(rel)
+			return add(strings.TrimPrefix(p, h.root+"/"))
 		})
 		if err != nil {
 			return "", err
@@ -304,17 +293,15 @@ func (h hasher) file(name string) (string, error) {
 		return "", err
 	}
 	var data []byte
-	switch {
-	case info.Mode()&fs.ModeSymlink != 0:
-		target, err := os.Readlink(full)
-		if err != nil {
-			return "", err
-		}
+	if info.Mode()&fs.ModeSymlink != 0 {
+		var target string
+		target, err = os.Readlink(full)
 		data = []byte(target)
-	default:
-		if data, err = os.ReadFile(full); err != nil {
-			return "", err
-		}
+	} else {
+		data, err = os.ReadFile(full)
+	}
+	if err != nil {
+		return "", err
 	}
 	h.known[name] = fmt.Sprintf("%v %x", info.Mode(), sha256.Sum256(data))
 	return h.known[name], nil

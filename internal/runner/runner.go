@@ -5,7 +5,6 @@ package runner
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -39,7 +38,7 @@ type Result struct {
 
 // Config is what all the mutants of a run share.
 type Config struct {
-	Root     string            // the checkout, which is only read
+	Root     string            // the checkout, an absolute path, which is only read
 	Checks   []input.Rule      // what the checks read
 	Rest     input.Rule        // the same, for a check that no rule matches
 	Env      map[string]string // variables for the commands
@@ -283,14 +282,10 @@ func (cfg Config) key(tools string, set *input.Set, m mutant.Mutant) (string, er
 	if m.Expect != nil {
 		expect = m.Expect.String()
 	}
-	data, err := json.Marshal([]any{
-		4, runtime.GOOS, runtime.GOARCH, tools, env, cfg.FailFast,
+	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%#v", []any{
+		5, runtime.GOOS, runtime.GOARCH, tools, env, cfg.FailFast,
 		set.ID, set.Digest, m.Check, m.Build, m.Open, expect, m.Patch,
-	})
-	if err != nil {
-		return "", err
-	}
-	return fmt.Sprintf("%x", sha256.Sum256(data)), nil
+	}))), nil
 }
 
 // goFlags returns the variables with flags for go test added to GOFLAGS. The go

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -63,10 +64,12 @@ func newCommand() *cli.Command {
 
 // commandVersion is the tag that the binary was built from, or installed at.
 func commandVersion() string {
-	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
-		return info.Main.Version
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		// Unreachable: go build puts it in every binary that it makes from a module.
+		return "unknown"
 	}
-	return "unknown"
+	return cmp.Or(info.Main.Version, "unknown")
 }
 
 func commandAction(ctx context.Context, cmd *cli.Command) error {
@@ -75,7 +78,8 @@ func commandAction(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("--jobs is %d, not a positive number", jobs)
 	}
 	cfg, err := readConfig(".mutpatch.yaml")
-	if err != nil {
+	root, gone := os.Getwd()
+	if err := errors.Join(err, gone); err != nil {
 		return err
 	}
 	paths := cmd.Args().Slice()
@@ -96,7 +100,7 @@ func commandAction(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
-	cfg.Root, cfg.Jobs, cfg.Timeout, cfg.FailFast = ".", jobs, cmd.Duration("timeout"), cmd.Bool("fail-fast")
+	cfg.Root, cfg.Jobs, cfg.Timeout, cfg.FailFast = root, jobs, cmd.Duration("timeout"), cmd.Bool("fail-fast")
 	cfg.NoCache, cfg.CacheDir = cmd.Bool("no-cache"), cmd.String("cache-dir")
 	if cfg.CacheDir == "" {
 		dir, err := os.UserCacheDir()
@@ -105,8 +109,8 @@ func commandAction(ctx context.Context, cmd *cli.Command) error {
 		}
 		cfg.CacheDir = filepath.Join(dir, "mutpatch")
 	}
-	if cfg.CacheDir, err = filepath.Abs(cfg.CacheDir); err != nil {
-		return err
+	if !filepath.IsAbs(cfg.CacheDir) {
+		cfg.CacheDir = filepath.Join(root, cfg.CacheDir)
 	}
 	ok, err := reportRun(ctx, cfg, mutants, cmd.Writer)
 	if err == nil && !ok {

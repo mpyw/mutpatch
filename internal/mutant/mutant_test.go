@@ -69,3 +69,9 @@ func TestLoad(t *testing.T) {
 		t.Error("a missing path is no error")
 	}
 }
+
+func TestIsMutantOfNoFile(t *testing.T) {
+	if IsMutant(t.TempDir()) {
+		t.Error("a folder is a mutant")
+	}
+}
