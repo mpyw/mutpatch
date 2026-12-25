@@ -1,0 +1,17 @@
+a serial rule runs like the others
+
+Check: go test -count=1 -run TestSerial ./cmd/mutpatch
+
+diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..d8b01063913b 100644
+--- a/internal/runner/runner.go
++++ b/internal/runner/runner.go
+@@ -105,7 +105,7 @@ func Run(ctx context.Context, cfg Config, mutants []mutant.Mutant, baseline func
+ 			baseline(c.check, broken == nil)
+ 			mu.Unlock()
+ 			for _, i := range waiting[c] {
+-				tasks.Add(set.Serial, func(worker int) error {
++				tasks.Add(false, func(worker int) error {
+ 					start := time.Now()
+ 					r := Result{Mutant: mutants[i]}
+ 					if broken != nil {

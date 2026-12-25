@@ -1,0 +1,17 @@
+two serial checks run at once
+
+Check: go test -count=1 -run 'TestDrain$' ./internal/drain
+
+diff --git a/internal/drain/drain.go b/internal/drain/drain.go
+index 5dd5ccae7e67..4d5bfd7d4399 100644
+--- a/internal/drain/drain.go
++++ b/internal/drain/drain.go
+@@ -73,7 +73,7 @@ func (q *Queue) next(ctx context.Context) (t Task, serial bool) {
+ 	defer q.mu.Unlock()
+ 	for ctx.Err() == nil {
+ 		switch {
+-		case !q.busy && len(q.serial) > 0:
++		case len(q.serial) > 0:
+ 			t, q.serial = q.serial[0], q.serial[1:]
+ 			q.busy = true
+ 			q.running++

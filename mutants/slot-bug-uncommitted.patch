@@ -3,9 +3,10 @@ the bug is an uncommitted change
 Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
 
 diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+index fd6345b68e03..43484a5419bc 100644
 --- a/internal/slot/slot.go
 +++ b/internal/slot/slot.go
-@@ -162,7 +162,7 @@
+@@ -161,7 +161,7 @@ func (s *Slot) Seed(ctx context.Context, patch []byte, files []string) error {
  	if err := git(ctx, s.dir, "", append([]string{"add", "-Af", "--"}, files...)...); err != nil {
  		return err
  	}

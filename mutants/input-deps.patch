@@ -3,9 +3,10 @@ what a package imports is no input
 Check: go test -count=1 -run 'TestCache$' ./cmd/mutpatch
 
 diff --git a/internal/input/input.go b/internal/input/input.go
+index 0fd1bb38cbeb..cf80a12f9ae1 100644
 --- a/internal/input/input.go
 +++ b/internal/input/input.go
-@@ -191,7 +191,7 @@
+@@ -253,7 +253,7 @@ func load(ctx context.Context, root, tags string, patterns []string) (graph, err
  			g.folders[dir] = map[string]bool{}
  			g.files[dir] = map[string]bool{"go.work": true, "go.work.sum": true, "vendor/modules.txt": true}
  		}

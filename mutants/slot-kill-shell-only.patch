@@ -3,9 +3,10 @@ a timeout kills only the shell
 Check: go test -count=1 -run TestTimeoutKillsChildren ./cmd/mutpatch
 
 diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+index fd6345b68e03..513a4ab3c919 100644
 --- a/internal/slot/slot.go
 +++ b/internal/slot/slot.go
-@@ -257,7 +257,7 @@
+@@ -257,7 +257,7 @@ func (s *Slot) Run(ctx context.Context, command string) ([]byte, error) {
  		failure = context.Cause(ctx)
  	}
  	// ctx kills only the shell. What it started is in its process group.

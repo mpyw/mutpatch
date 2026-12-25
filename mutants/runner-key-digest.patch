@@ -3,9 +3,10 @@ the contents of the inputs are not in the key
 Check: go test -count=1 -run 'TestCache$' ./cmd/mutpatch
 
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..0645eeddedba 100644
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -284,7 +284,7 @@
+@@ -280,7 +280,7 @@ func (cfg Config) key(tools string, set *input.Set, m mutant.Mutant) (string, er
  	}
  	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%#v", []any{
  		5, runtime.GOOS, runtime.GOARCH, tools, env, cfg.FailFast,

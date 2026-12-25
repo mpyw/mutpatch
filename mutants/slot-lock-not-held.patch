@@ -3,9 +3,10 @@ a killed run lets go of its folder
 Check: go test -count=1 -run TestNextRunAfterAKill ./cmd/mutpatch
 
 diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+index fd6345b68e03..deb4980acfb8 100644
 --- a/internal/slot/slot.go
 +++ b/internal/slot/slot.go
-@@ -188,7 +188,7 @@
+@@ -245,7 +245,7 @@ func (s *Slot) Run(ctx context.Context, command string) ([]byte, error) {
  		cmd.Env = append(cmd.Env, key+"="+expanded)
  	}
  	cmd.Env = append(cmd.Env, "PWD="+s.dir)

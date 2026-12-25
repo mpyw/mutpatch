@@ -22,16 +22,18 @@ import (
 	"strings"
 )
 
-// Rule says what the checks that it matches read. $1 in Packages, Tags and Files
-// is the first group of Check, and so on. With neither, they read every file.
+// Rule says what the checks that it matches read. $1 in Packages, Tags, Files and
+// Exclude is the first group of Check, and so on. With neither, they read every file.
 type Rule struct {
 	Check    *regexp.Regexp // nil matches every check
 	Packages []string       // Go packages whose tests run, as folders: ./x or ./x/...
 	Tags     string         // the build tags of Packages
 	Files    []string       // other files, and folders with all in them
+	Exclude  []string       // globs of files, and of folders with all in them, that they do not read
 	Build    string         // a shell command to run before the check, or ""
 	Copy     []string       // ignored files that the check needs
 	Overlay  bool           // whether the check neither writes files nor reads Go code itself
+	Serial   bool           // whether no other serial check may run at the same time
 }
 
 // Set is what some checks read. Checks that read the same share one.
@@ -42,6 +44,7 @@ type Set struct {
 	Build   string
 	Copy    []string
 	Overlay bool
+	Serial  bool
 }
 
 // Resolve finds the set of each check. files are those of the checkout at root,
@@ -54,12 +57,17 @@ func Resolve(ctx context.Context, root string, files []string, rules []Rule, res
 		for _, r := range rules {
 			if match := r.Check.FindStringSubmatchIndex(check); match != nil {
 				rule = r
-				rule.Packages, rule.Files = nil, nil
+				rule.Packages, rule.Files, rule.Exclude = nil, nil, nil
 				for _, p := range r.Packages {
 					rule.Packages = append(rule.Packages, path.Clean(r.expand(p, check, match)))
 				}
 				for _, f := range r.Files {
 					rule.Files = append(rule.Files, path.Clean(r.expand(f, check, match)))
+				}
+				for _, glob := range r.Exclude {
+					rule.Exclude = append(rule.Exclude, path.Clean(groupRE.ReplaceAllStringFunc(glob, func(group string) string {
+						return globRE.ReplaceAllString(r.expand(group, check, match), `\$0`) // no glob of its own
+					})))
 				}
 				rule.Tags = r.expand(r.Tags, check, match)
 				break
@@ -85,7 +93,7 @@ func Resolve(ctx context.Context, root string, files []string, rules []Rule, res
 	hashes := hasher{root, map[string]string{}}
 	found := map[string]*Set{}
 	for check, rule := range wanted {
-		set := &Set{Files: files, Build: rule.Build, Copy: rule.Copy, Overlay: rule.Overlay}
+		set := &Set{Files: files, Build: rule.Build, Copy: rule.Copy, Overlay: rule.Overlay, Serial: rule.Serial}
 		if len(rule.Packages)+len(rule.Files) > 0 {
 			reads := graphs[rule.Tags].reads(rule.Packages)
 			set.Files = nil
@@ -95,7 +103,21 @@ func Resolve(ctx context.Context, root string, files []string, rules []Rule, res
 				}
 			}
 		}
-		id := sha256.Sum256(fmt.Appendf(nil, "%q %q %q %v", set.Files, set.Build, set.Copy, set.Overlay))
+		for _, glob := range rule.Exclude {
+			if !slices.ContainsFunc(files, func(file string) bool { return matches(file, glob) }) {
+				return nil, fmt.Errorf("exclude has %q, which is no file of the repository", glob)
+			}
+		}
+		if len(rule.Exclude) > 0 {
+			set.Files = slices.DeleteFunc(slices.Clone(set.Files), func(file string) bool {
+				return !slices.Contains(versions, file) && slices.ContainsFunc(rule.Exclude, func(glob string) bool { return matches(file, glob) })
+			})
+		}
+		name := fmt.Appendf(nil, "%q %q %q %v", set.Files, set.Build, set.Copy, set.Overlay)
+		if set.Serial {
+			name = append(name, " serial"...) // and nothing otherwise, which keeps the results of older versions
+		}
+		id := sha256.Sum256(name)
 		set.ID = hex.EncodeToString(id[:])[:16]
 		if known, ok := sets[set.ID]; ok {
 			found[check] = known
@@ -118,16 +140,24 @@ func (r Rule) expand(template, check string, match []int) string {
 // groupRE matches what regexp.Expand takes for a group: $1x is the group 1x.
 var groupRE = regexp.MustCompile(`\$\$|\$(\w+)|\$\{(\w+)\}`)
 
-// Validate finds a group in Packages, Tags or Files that Check does not have.
-// Expanding it would leave a hole.
+// globRE matches what path.Match takes for more than itself.
+var globRE = regexp.MustCompile(`[*?\[\\]`)
+
+// Validate finds a group in Packages, Tags, Files or Exclude that Check does not
+// have, since expanding it would leave a hole, and a malformed glob.
 func (r Rule) Validate() error {
-	for _, template := range slices.Concat(r.Packages, r.Files, []string{r.Tags}) {
+	for _, template := range slices.Concat(r.Packages, r.Files, r.Exclude, []string{r.Tags}) {
 		for _, match := range groupRE.FindAllStringSubmatch(template, -1) {
 			name := match[1] + match[2]
 			n, err := strconv.Atoi(name)
 			if name != "" && (err != nil || n > r.Check.NumSubexp()) && !slices.Contains(r.Check.SubexpNames(), name) {
 				return fmt.Errorf("%q uses $%s, but %q has no such group. Write ${1}x for $1 before a letter", template, name, r.Check)
 			}
+		}
+	}
+	for _, glob := range r.Exclude {
+		if _, err := path.Match(glob, ""); err != nil {
+			return fmt.Errorf("exclude has %q, which is not a glob", glob)
 		}
 	}
 	return nil
@@ -137,9 +167,25 @@ func (r Rule) Validate() error {
 // could run with another Go than it does in the checkout.
 var versions = []string{"mise.toml", ".mise.toml", ".config/mise.toml", ".tool-versions", ".go-version"}
 
+// ownVersionRE matches the version of mutpatch in such a file. It decides no outcome
+// of a check: Config.key has a number for that. So each version counts as 0.1.1, the
+// one that the first results were kept with, and an upgrade keeps all results.
+var ownVersionRE = regexp.MustCompile(`(mpyw/mutpatch"?[ \t=]+"?)v?[0-9][0-9A-Za-z.+-]*`)
+
 // within reports whether a file is name, or in the folder name.
 func within(file, name string) bool {
 	return name == "." || file == name || strings.HasPrefix(file, name+"/")
+}
+
+// matches reports whether a glob matches the whole path of a file, or of a folder
+// that it is in. A * does not match a slash.
+func matches(file, glob string) bool {
+	for name := file; name != "."; name = path.Dir(name) {
+		if ok, _ := path.Match(glob, name); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // graph has, for each folder with a Go package, what its tests are built from.
@@ -302,6 +348,9 @@ func (h hasher) file(name string) (string, error) {
 	}
 	if err != nil {
 		return "", err
+	}
+	if slices.Contains(versions, name) {
+		data = ownVersionRE.ReplaceAll(data, []byte("${1}0.1.1"))
 	}
 	h.known[name] = fmt.Sprintf("%v %x", info.Mode(), sha256.Sum256(data))
 	return h.known[name], nil

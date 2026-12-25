@@ -3,9 +3,10 @@ a bug outside of the inputs is run
 Check: go test -count=1 -run TestInputsLeaveOutTheRest ./cmd/mutpatch
 
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..9350686dd395 100644
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -215,7 +215,7 @@
+@@ -210,7 +210,7 @@ func (s slots) baseline(ctx context.Context, worker int, set *input.Set, c comma
  func (s slots) mutant(ctx context.Context, worker int, set *input.Set, m mutant.Mutant) (v outcome.Verdict, overlay bool, err error) {
  	for _, file := range m.Files {
  		if _, ok := slices.BinarySearch(set.Files, file); !ok {

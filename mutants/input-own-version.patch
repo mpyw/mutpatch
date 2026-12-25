@@ -1,0 +1,17 @@
+an upgrade of mutpatch runs all again
+
+Check: go test -count=1 -run 'TestCache$' ./cmd/mutpatch
+
+diff --git a/internal/input/input.go b/internal/input/input.go
+index 0fd1bb38cbeb..af3b357be74d 100644
+--- a/internal/input/input.go
++++ b/internal/input/input.go
+@@ -349,7 +349,7 @@ func (h hasher) file(name string) (string, error) {
+ 	if err != nil {
+ 		return "", err
+ 	}
+-	if slices.Contains(versions, name) {
++	if false {
+ 		data = ownVersionRE.ReplaceAll(data, []byte("${1}0.1.1"))
+ 	}
+ 	h.known[name] = fmt.Sprintf("%v %x", info.Mode(), sha256.Sum256(data))

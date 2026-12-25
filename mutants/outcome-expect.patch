@@ -3,9 +3,10 @@ a failure that Expect does not match counts as caught
 Check: go test -count=1 -run TestOutcomes ./cmd/mutpatch
 
 diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+index 8e28331851de..90445deddc3b 100644
 --- a/internal/outcome/outcome.go
 +++ b/internal/outcome/outcome.go
-@@ -60,7 +60,7 @@
+@@ -60,7 +60,7 @@ func Judge(m mutant.Mutant, step Step, out []byte, err error) Verdict {
  		return Verdict{Inconclusive, string(step) + " " + stopped(text, err) + ", so it proves nothing\n" + tail(text), nil}
  	case step == Build || !expected && goBuildRE.Match(text):
  		return Verdict{Broken, "the bug does not build, so the check never judged it\n" + tail(text), nil}

@@ -69,7 +69,6 @@ func Run(ctx context.Context, cfg Config, mutants []mutant.Mutant, baseline func
 	kept := store.Store{Dir: filepath.Join(cfg.CacheDir, "results")}
 	waiting := map[commands][]int{} // the mutants to run
 	var clean []commands            // the keys of waiting, in order
-	left := 0
 	tools := cfg.tools(ctx)
 	for i, m := range mutants {
 		if keys[i], err = cfg.key(tools, sets[m.Check], m); err != nil {
@@ -86,16 +85,15 @@ func Run(ctx context.Context, cfg Config, mutants []mutant.Mutant, baseline func
 			clean = append(clean, c)
 		}
 		waiting[c] = append(waiting[c], i)
-		left++
 	}
 
 	slots := slots{work, slot.Config{Env: cfg.goFlags(), Timeout: cfg.Timeout}}
 	var mu sync.Mutex
 	// The mutants of a check start as soon as its own baseline is done.
-	tasks := make(chan drain.Task, len(clean)+left)
+	tasks := drain.New()
 	for _, c := range clean {
 		set := sets[c.check]
-		tasks <- func(worker int) error {
+		tasks.Add(set.Serial, func(worker int) error {
 			broken, err := slots.baseline(ctx, worker, set, c)
 			if err != nil {
 				return err
@@ -107,7 +105,7 @@ func Run(ctx context.Context, cfg Config, mutants []mutant.Mutant, baseline func
 			baseline(c.check, broken == nil)
 			mu.Unlock()
 			for _, i := range waiting[c] {
-				tasks <- func(worker int) error {
+				tasks.Add(set.Serial, func(worker int) error {
 					start := time.Now()
 					r := Result{Mutant: mutants[i]}
 					if broken != nil {
@@ -129,15 +127,13 @@ func Run(ctx context.Context, cfg Config, mutants []mutant.Mutant, baseline func
 						return kept.Put(keys[i], r.Verdict)
 					}
 					return nil
-				}
+				})
 			}
 			return nil
-		}
+		})
 	}
-	if left > 0 {
-		if err := drain.Drain(ctx, cfg.Jobs, tasks); err != nil {
-			return nil, err
-		}
+	if err := tasks.Drain(ctx, cfg.Jobs); err != nil {
+		return nil, err
 	}
 	return results, kept.Prune(30 * 24 * time.Hour)
 }

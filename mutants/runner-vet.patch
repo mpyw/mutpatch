@@ -3,9 +3,10 @@ vet judges the bug
 Check: go test -count=1 -run TestVetDoesNotJudge ./cmd/mutpatch
 
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..33cca31604c4 100644
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -256,7 +256,7 @@
+@@ -293,7 +293,7 @@ func (cfg Config) goFlags() map[string]string {
  	}
  	// go test runs vet before the tests. It takes time for each bug, and one that
  	// it reports never gets to the tests.

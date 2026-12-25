@@ -1,0 +1,17 @@
+a glob that matches no file is no error
+
+Check: go test -count=1 -run TestExclude ./cmd/mutpatch
+
+diff --git a/internal/input/input.go b/internal/input/input.go
+index 0fd1bb38cbeb..8b74a63222c8 100644
+--- a/internal/input/input.go
++++ b/internal/input/input.go
+@@ -104,7 +104,7 @@ func Resolve(ctx context.Context, root string, files []string, rules []Rule, res
+ 			}
+ 		}
+ 		for _, glob := range rule.Exclude {
+-			if !slices.ContainsFunc(files, func(file string) bool { return matches(file, glob) }) {
++			if false {
+ 				return nil, fmt.Errorf("exclude has %q, which is no file of the repository", glob)
+ 			}
+ 		}

@@ -3,9 +3,10 @@ a build of the settings does not run with the bug
 Check: go test -count=1 -run TestEachMutantIsAsAlone ./cmd/mutpatch -rapid.seed=1 -rapid.checks=25 -rapid.nofailfile
 
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..93b2dad4157f 100644
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -277,7 +277,7 @@
+@@ -314,7 +314,7 @@ func commandsOf(m mutant.Mutant) commands { return commands{m.Build, m.Check} }
  // run runs the builds and then the check. It returns the last step that ran, what
  // it printed, and how it ended.
  func (c commands) run(ctx context.Context, s *slot.Slot, set *input.Set) (outcome.Step, []byte, error) {

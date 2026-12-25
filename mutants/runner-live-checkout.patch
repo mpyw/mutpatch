@@ -3,9 +3,10 @@ an edit during the run reaches the checks
 Check: go test -count=1 -run TestEditDuringARunIsNotSeen ./cmd/mutpatch
 
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..2941f1b5174d 100644
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -64,6 +64,7 @@
+@@ -64,6 +64,7 @@ func Run(ctx context.Context, cfg Config, mutants []mutant.Mutant, baseline func
  		return nil, err
  	}
  

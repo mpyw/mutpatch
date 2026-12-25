@@ -361,6 +361,7 @@ func TestCache(t *testing.T) {
 		".mutpatch.yaml":  "checks:\n  - match: ^go test -count=1 \\./(\\S+)$\n    packages: [./$1]\n    files: [fixtures/$1]\n",
 		"go.mod":          "module example.com/x\n\ngo 1.27\n",
 		"README.md":       "",
+		"mise.toml":       "[tools]\n\"github:mpyw/mutpatch\" = \"0.1.1\"\ngo = \"1.27.3\"\n",
 		"dep/dep.go":      "package dep\n",
 		"a/x.go":          "package a\n\nfunc one() int { return 1 }\n",
 		"a/x_test.go":     test("a", "\t_ \"example.com/x/dep\"\n", ""),
@@ -379,12 +380,14 @@ func TestCache(t *testing.T) {
 		{name: "first run"},
 		{name: "nothing changed", cached: 2},
 		{name: "a file that no check reads", file: "README.md", text: "x", cached: 2},
+		{name: "the version of mutpatch", file: "mise.toml", text: "[tools]\n\"github:mpyw/mutpatch\" = \"0.2.0\"\ngo = \"1.27.3\"\n", cached: 2},
 		{name: "a dependency of a", file: "dep/dep.go", text: "package dep\n\nconst A = 1\n", cached: 1},
 		{name: "testdata of a", file: "a/testdata/f", text: "x", cached: 1},
 		{name: "a fixture of b", file: "fixtures/b/f", text: "x", cached: 1},
 		{name: "a new mutant's file", file: "mutants/c.patch", text: mutant("c", "b", "3"), cached: 2},
 		{name: "the name of a mutant", file: "mutants/a.patch", text: mutant("other", "a", "2"), cached: 3},
 		{name: "go.mod", file: "go.mod", text: "module example.com/x\n\ngo 1.26\n"},
+		{name: "the version of a tool", file: "mise.toml", text: "[tools]\ngo = \"1.27.2\"\n"},
 		{name: "asked for none", args: []string{"--no-cache"}},
 	} {
 		if step.file != "" {
@@ -517,5 +520,65 @@ func TestConfigMistakes(t *testing.T) {
 		if _, out := commandExec(t); !strings.Contains(out, want) {
 			t.Errorf("%s: want %q in:\n%s", config, want, out)
 		}
+	}
+}
+
+// Each check of the rule fails to see its bug when another one runs.
+func TestSerial(t *testing.T) {
+	lock := t.TempDir() + "/lock"
+	files := map[string]string{"f.txt": "good\n", ".mutpatch.yaml": "checks:\n  - match: mkdir\n    serial: true\n"}
+	for i := range 6 {
+		files[fmt.Sprintf("mutants/%d.patch", i)] = commandPatch(fmt.Sprintf("Check: mkdir %s || exit 0; sleep 0.05; rmdir %s; grep -q good f.txt # %d", lock, lock, i%2), "good", "bad")
+		files[fmt.Sprintf("mutants/other%d.patch", i)] = commandPatch("Check: grep -q good f.txt", "good", "bad")
+	}
+	commandRepo(t, files)
+	if code, out := commandExec(t, "--jobs", "6"); code != 0 {
+		t.Errorf("exit status %d:\n%s", code, out)
+	}
+}
+
+// The package is at the root, so all files there are taken for files that it reads.
+func TestExclude(t *testing.T) {
+	const config = "checks:\n  - match: go test\n    packages: [.]\n    exclude: "
+	repo := func(t *testing.T, exclude, body string) {
+		commandRepo(t, map[string]string{
+			".mutpatch.yaml": config + exclude + "\n",
+			"go.mod":         "module example.com/x\n\ngo 1.27\n",
+			"README.md":      "", "docs/a/b.md": "", "testdata/README.md": "",
+			"x.go":            "package x\n\nfunc one() int { return 1 }\n",
+			"x_test.go":       "package x\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc Test(t *testing.T) {\n" + body + "\tif one() != 1 {\n\t\tt.Error()\n\t}\n}\n",
+			"mutants/a.patch": "a\n\nCheck: go test -count=1 .\n\ndiff --git a/x.go b/x.go\n--- a/x.go\n+++ b/x.go\n@@ -1,3 +1,3 @@\n package x\n \n-func one() int { return 1 }\n+func one() int { return 2 }\n",
+		})
+	}
+	read := func(name string) string {
+		return "\tif _, err := os.ReadFile(\"" + name + "\"); err != nil {\n\t\tt.Fatal(err)\n\t}\n"
+	}
+	t.Run("keeps results", func(t *testing.T) {
+		repo(t, "['*.md', docs]", read("testdata/README.md"))
+		for _, step := range []struct {
+			file   string
+			cached bool
+		}{{"README.md", false}, {"README.md", true}, {"docs/a/b.md", true}, {"testdata/README.md", false}} {
+			if err := os.WriteFile(step.file, []byte(time.Now().String()), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if code, out := commandExec(t); code != 0 || strings.Contains(out, "  cached\n") != step.cached {
+				t.Errorf("%s: exit %d, want cached %v:\n%s", step.file, code, step.cached, out)
+			}
+		}
+	})
+	t.Run("the check reads it", func(t *testing.T) {
+		repo(t, "['*.md']", read("README.md"))
+		if code, out := commandExec(t); code != 1 || !strings.Contains(out, "BROKEN") {
+			t.Errorf("exit %d:\n%s", code, out)
+		}
+	})
+	for exclude, want := range map[string]string{"[READM.md]": "is no file of the repository", "['[a']": "is not a glob", "[$1.md]": "no such group"} {
+		t.Run(exclude, func(t *testing.T) {
+			repo(t, exclude, "")
+			if code, out := commandExec(t); code != 2 || !strings.Contains(out, want) {
+				t.Errorf("exit %d, want %q:\n%s", code, want, out)
+			}
+		})
 	}
 }

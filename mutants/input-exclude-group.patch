@@ -1,0 +1,17 @@
+a group of the check can widen a glob
+
+Check: go test -count=1 -run TestExcludedGroupIsNoGlob ./internal/input
+
+diff --git a/internal/input/input.go b/internal/input/input.go
+index 0fd1bb38cbeb..52792e6708d4 100644
+--- a/internal/input/input.go
++++ b/internal/input/input.go
+@@ -66,7 +66,7 @@ func Resolve(ctx context.Context, root string, files []string, rules []Rule, res
+ 				}
+ 				for _, glob := range r.Exclude {
+ 					rule.Exclude = append(rule.Exclude, path.Clean(groupRE.ReplaceAllStringFunc(glob, func(group string) string {
+-						return globRE.ReplaceAllString(r.expand(group, check, match), `\$0`) // no glob of its own
++						return r.expand(group, check, match) // no glob of its own
+ 					})))
+ 				}
+ 				rule.Tags = r.expand(r.Tags, check, match)

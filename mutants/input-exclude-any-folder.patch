@@ -1,0 +1,17 @@
+a glob matches a file in any folder
+
+Check: go test -count=1 -run TestExclude ./cmd/mutpatch
+
+diff --git a/internal/input/input.go b/internal/input/input.go
+index 0fd1bb38cbeb..cd3e712b8c82 100644
+--- a/internal/input/input.go
++++ b/internal/input/input.go
+@@ -181,7 +181,7 @@ func within(file, name string) bool {
+ // that it is in. A * does not match a slash.
+ func matches(file, glob string) bool {
+ 	for name := file; name != "."; name = path.Dir(name) {
+-		if ok, _ := path.Match(glob, name); ok {
++		if ok, _ := path.Match(glob, path.Base(name)); ok {
+ 			return true
+ 		}
+ 	}

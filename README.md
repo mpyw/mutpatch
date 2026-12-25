@@ -53,7 +53,7 @@ MISSED        mutants/boundary.patch: 100 gets no discount
 
 | Method | Command | Needs |
 | --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/mutpatch@0.1.1"` | Nothing. Installs the prebuilt binary |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/mutpatch@0.2.0"` | Nothing. Installs the prebuilt binary |
 | `go tool` | `go get -tool github.com/mpyw/mutpatch/cmd/mutpatch@latest` | Go 1.27+ |
 | `go install` | `go install github.com/mpyw/mutpatch/cmd/mutpatch@latest` | Go 1.27+ |
 | Release archive | See below | Nothing |
@@ -71,13 +71,13 @@ It runs on macOS and Linux, and calls `git`.
 
 ```toml
 [tools]
-"github:mpyw/mutpatch" = "0.1.1"
+"github:mpyw/mutpatch" = "0.2.0"
 ```
 
 From a release archive, verified against the published checksums:
 
 ```bash
-VERSION=0.1.1
+VERSION=0.2.0
 BASE="https://github.com/mpyw/mutpatch/releases/download/v${VERSION}"
 curl -LO "${BASE}/mutpatch_${VERSION}_darwin_arm64.tar.gz"
 curl -LO "${BASE}/checksums.txt"
@@ -194,12 +194,28 @@ These keys can stand in an entry:
 | `match` | **Required.** A regular expression for the `Check` trailer. The first entry that matches is used |
 | `packages` | The Go packages that the check tests. Their imports and `testdata` are added for you |
 | `files` | Other files and folders that the check reads |
-| `tags` | Go build tags for `packages` |
+| `exclude` | Files and folders that the check does not read, as globs of whole paths. A `*` does not match a `/` |
+| `tags` | Go build tags for `packages`, such as `tags: integration` |
 | `build`, `copy` | Used in place of the `build` or `copy` at the top. Write `build: ""` or `copy: []` for none |
+| `serial` | `true` runs one such check at a time, beside the others. Use it for checks that need much memory |
 | `overlay` | `true` is faster for bugs in Go code, but not safe for every check. See [Overlay](#overlay) |
 
 > [!IMPORTANT]
 > The check runs with only these files. If you forget one, most checks fail without a bug, and the mutant is `BROKEN`. A check that skips a test when a file is missing hides the mistake.
+
+A package counts with all files in its folder. If it is at the root, an edit to `README.md` runs its mutants again. Exclude such files:
+
+```yaml
+checks:
+  - match: ^go test .* \.$
+    packages: [.]
+    exclude: ["*.md", docs]
+```
+
+If the check needs one of them after all, it fails without a bug, and the mutant is `BROKEN`. A glob that matches no file is an error. A file that is in `files` too is excluded.
+
+> [!WARNING]
+> Do not exclude a file that only a bug makes the check read. The check then fails because the file is missing, and the bug counts as `caught`. A file that you forgot in `files` does the same.
 
 ## Other languages
 
@@ -265,7 +281,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v4   # installs go and mutpatch from mise.toml
-      - uses: mpyw/mutpatch@v0.1.1
+      - uses: mpyw/mutpatch@v0.2.0
         with:
           shard: ${{ matrix.shard }}
 ```

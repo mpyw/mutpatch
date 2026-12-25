@@ -3,9 +3,10 @@ testdata is no input
 Check: go test -count=1 -run 'TestCache$' ./cmd/mutpatch
 
 diff --git a/internal/input/input.go b/internal/input/input.go
+index 0fd1bb38cbeb..862501d47d55 100644
 --- a/internal/input/input.go
 +++ b/internal/input/input.go
-@@ -224,7 +224,7 @@
+@@ -286,7 +286,7 @@ func (g graph) reads(patterns []string) func(file string) bool {
  		}) {
  			maps.Copy(folders, g.folders[dir])
  			maps.Copy(files, g.files[dir])

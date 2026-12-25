@@ -3,9 +3,10 @@ a check with a missing tool has caught the bug
 Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
 
 diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+index 8e28331851de..e5aa6c4204c0 100644
 --- a/internal/outcome/outcome.go
 +++ b/internal/outcome/outcome.go
-@@ -78,7 +78,7 @@
+@@ -78,7 +78,7 @@ func stopped(text []byte, err error) string {
  	switch code := exit.ExitCode(); {
  	case code == -1:
  		return "was stopped by a " + strings.TrimSpace(exit.Error())

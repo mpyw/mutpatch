@@ -1,0 +1,17 @@
+an excluded file is an input
+
+Check: go test -count=1 -run TestExclude ./cmd/mutpatch
+
+diff --git a/internal/input/input.go b/internal/input/input.go
+index 0fd1bb38cbeb..4409f89eda27 100644
+--- a/internal/input/input.go
++++ b/internal/input/input.go
+@@ -108,7 +108,7 @@ func Resolve(ctx context.Context, root string, files []string, rules []Rule, res
+ 				return nil, fmt.Errorf("exclude has %q, which is no file of the repository", glob)
+ 			}
+ 		}
+-		if len(rule.Exclude) > 0 {
++		if false {
+ 			set.Files = slices.DeleteFunc(slices.Clone(set.Files), func(file string) bool {
+ 				return !slices.Contains(versions, file) && slices.ContainsFunc(rule.Exclude, func(glob string) bool { return matches(file, glob) })
+ 			})

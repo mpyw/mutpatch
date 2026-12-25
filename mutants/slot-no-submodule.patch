@@ -3,9 +3,10 @@ a submodule is left out
 Check: go test -count=1 -run TestSubmoduleIsCopied ./cmd/mutpatch
 
 diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+index fd6345b68e03..f85ee0c199b9 100644
 --- a/internal/slot/slot.go
 +++ b/internal/slot/slot.go
-@@ -64,7 +64,7 @@
+@@ -70,7 +70,7 @@ func snapshotNames(ctx context.Context, root string) ([]string, error) {
  		}
  		// A submodule, or a repository that is not one yet. Without a .git it is not
  		// checked out, and git would list the files of root.

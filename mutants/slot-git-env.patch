@@ -3,9 +3,10 @@ git variables reach the slot
 Check: go test -count=1 -run TestGitVariablesAreIgnored ./cmd/mutpatch
 
 diff --git a/internal/slot/slot.go b/internal/slot/slot.go
+index fd6345b68e03..193d3b90bdcf 100644
 --- a/internal/slot/slot.go
 +++ b/internal/slot/slot.go
-@@ -249,7 +249,7 @@
+@@ -303,7 +303,7 @@ func git(ctx context.Context, dir, stdin string, args ...string) error {
  // cleanEnv is the environment without git's variables. A git hook sets GIT_DIR,
  // which would point the slot's git at the user's repository.
  func cleanEnv() []string {

@@ -3,9 +3,10 @@ a bug that does not build counts as caught
 Check: go test -count=1 -run 'TestOutcomes|TestGoTest|TestNotCaught' ./cmd/mutpatch
 
 diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+index 8e28331851de..0aba0709cf08 100644
 --- a/internal/outcome/outcome.go
 +++ b/internal/outcome/outcome.go
-@@ -58,7 +58,7 @@
+@@ -58,7 +58,7 @@ func Judge(m mutant.Mutant, step Step, out []byte, err error) Verdict {
  		return Verdict{Inconclusive, string(step) + " timed out, so it proves nothing", nil}
  	case !expected && stopped(text, err) != "":
  		return Verdict{Inconclusive, string(step) + " " + stopped(text, err) + ", so it proves nothing\n" + tail(text), nil}

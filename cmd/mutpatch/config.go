@@ -28,9 +28,11 @@ type configCheck struct {
 	Packages []string  `yaml:"packages"`
 	Tags     string    `yaml:"tags"`
 	Files    []string  `yaml:"files"`
+	Exclude  []string  `yaml:"exclude"`
 	Build    *string   `yaml:"build"`
 	Copy     *[]string `yaml:"copy"`
 	Overlay  bool      `yaml:"overlay"`
+	Serial   bool      `yaml:"serial"`
 }
 
 // configUnknownRE matches yaml's error for an unknown key, which names a Go type.
@@ -56,7 +58,7 @@ func readConfig(path string) (runner.Config, error) {
 		if err != nil || c.Match == "" {
 			return cfg, fmt.Errorf("%s: match is %q, not a regular expression", path, c.Match)
 		}
-		rule := input.Rule{Check: re, Packages: c.Packages, Tags: c.Tags, Files: c.Files, Build: file.Build, Copy: file.Copy, Overlay: c.Overlay}
+		rule := input.Rule{Check: re, Packages: c.Packages, Tags: c.Tags, Files: c.Files, Exclude: c.Exclude, Build: file.Build, Copy: file.Copy, Overlay: c.Overlay, Serial: c.Serial}
 		if c.Build != nil {
 			rule.Build = *c.Build
 		}

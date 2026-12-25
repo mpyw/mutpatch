@@ -3,9 +3,10 @@ a new mutant moves others to another shard
 Check: go test -count=1 -run TestShards ./cmd/mutpatch
 
 diff --git a/cmd/mutpatch/choose.go b/cmd/mutpatch/choose.go
+index 6edc7b2b28bb..a03143483d0e 100644
 --- a/cmd/mutpatch/choose.go
 +++ b/cmd/mutpatch/choose.go
-@@ -25,13 +25,13 @@
+@@ -25,13 +25,13 @@ func chooseMutants(mutants []mutant.Mutant, shard, filter string) ([]mutant.Muta
  	}
  	var chosen []mutant.Mutant
  	matched := false

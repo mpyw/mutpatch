@@ -3,9 +3,10 @@ a check that is killed has caught the bug
 Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
 
 diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+index 8e28331851de..afbb0c866a8a 100644
 --- a/internal/outcome/outcome.go
 +++ b/internal/outcome/outcome.go
-@@ -76,11 +76,11 @@
+@@ -76,11 +76,11 @@ func stopped(text []byte, err error) string {
  		return "did not run: " + err.Error()
  	}
  	switch code := exit.ExitCode(); {

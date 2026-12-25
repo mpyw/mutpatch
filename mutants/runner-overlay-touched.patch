@@ -3,9 +3,10 @@ a check that others wrote to is trusted
 Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
 
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..ac05a542b472 100644
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -164,7 +164,7 @@
+@@ -159,7 +159,7 @@ func (s slots) overlay(ctx context.Context, worker int, set *input.Set, m mutant
  	if err != nil {
  		return none, false, err
  	}
@@ -14,7 +15,7 @@ diff --git a/internal/runner/runner.go b/internal/runner/runner.go
  		return none, false, nil
  	}
  	bad, err := shared.Overlay(ctx, s.work.OverlayDir(worker), m.Patch, m.Files)
-@@ -176,7 +176,7 @@
+@@ -171,7 +171,7 @@ func (s slots) overlay(ctx context.Context, worker int, set *input.Set, m mutant
  		return none, false, ctx.Err()
  	}
  	v := outcome.Judge(m, outcome.Check, out, err)

@@ -3,9 +3,10 @@ a bug that an overlay hides is not tried in a copy
 Check: go test -count=1 -run TestOverlay ./cmd/mutpatch
 
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..fe72c086a1c5 100644
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -176,7 +176,7 @@
+@@ -171,7 +171,7 @@ func (s slots) overlay(ctx context.Context, worker int, set *input.Set, m mutant
  		return none, false, ctx.Err()
  	}
  	v := outcome.Judge(m, outcome.Check, out, err)

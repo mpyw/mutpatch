@@ -3,9 +3,10 @@ the other patches are inputs
 Check: go test -count=1 -run TestCacheWithoutInputs ./cmd/mutpatch
 
 diff --git a/internal/runner/runner.go b/internal/runner/runner.go
+index c5739ba5d91e..e8bcac3eacf4 100644
 --- a/internal/runner/runner.go
 +++ b/internal/runner/runner.go
-@@ -201,7 +201,7 @@
+@@ -242,7 +242,7 @@ func (cfg Config) sets(ctx context.Context, snapshot string, mutants []mutant.Mu
  		return nil, err
  	}
  	files = slices.DeleteFunc(files, func(name string) bool {

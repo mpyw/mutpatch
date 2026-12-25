@@ -3,9 +3,10 @@ the events of go test are not read
 Check: go test -count=1 -run TestNotCaught ./cmd/mutpatch
 
 diff --git a/internal/outcome/outcome.go b/internal/outcome/outcome.go
+index 8e28331851de..78604e4ffac3 100644
 --- a/internal/outcome/outcome.go
 +++ b/internal/outcome/outcome.go
-@@ -111,7 +111,7 @@
+@@ -111,7 +111,7 @@ func goText(out []byte) []byte {
  			text = append(text, line...)
  			continue
  		}
