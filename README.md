@@ -134,18 +134,72 @@ The exit status is 0 when all pass, 1 when one does not, and 2 on an error.
 
 ## Configure
 
-`.mutpatch.yaml` at the root is optional.
+You need no settings to start. Add `.mutpatch.yaml` at the root for one of these reasons:
+
+| You want to | Write |
+| --- | --- |
+| Give the commands something that git ignores, a build, or a variable | [`copy`, `build`, `env`](#prepare-the-copies) |
+| Keep cached results when an unrelated file changes | [`checks`](#say-what-a-check-reads) |
+
+### Prepare the copies
+
+Each mutant runs in its own copy of the repository. These keys at the top of the file prepare it:
 
 ```yaml
-# Runs once without a bug, and then before each check with the bug in place.
-build: cd proof && lake build model
-# Ignored files that the commands need.
 copy: [proof/.lake]
-# $MUTPATCH_ROOT is the copy of the repository that the command runs in.
-# A variable that is not set is an error. Write $$ for a dollar sign.
+build: cd proof && lake build model
 env:
   LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/model
 ```
+
+| Key | Meaning |
+| --- | --- |
+| `copy` | Files and folders that git ignores, but the commands need |
+| `build` | A command that runs once without a bug, and again before each check with the bug in place |
+| `env` | Environment variables for the commands |
+
+In `env`, `$MUTPATCH_ROOT` is the folder of the copy. A variable that is not set is an error. Write `$$` for a dollar sign.
+
+### Say what a check reads
+
+Without `checks`, an edit to any file runs every mutant again. An entry in `checks` says which files matter to a check:
+
+```yaml
+checks:
+  - match: go test .*\./price$
+    packages: [./price]
+```
+
+It reads: "If the `Check` of a mutant matches `go test .*\./price$`, only the package `./price` matters." An edit to another package then keeps the result.
+
+One entry can serve every package. Put a group in `match`, and use it as `$1`:
+
+```yaml
+checks:
+  - match: go test .*\./(\S+)$
+    packages: [./$1]
+    files: [golden/$1]
+```
+
+| `Check` of the mutant | `$1` | `packages` | `files` |
+| --- | --- | --- | --- |
+| `go test -run TestTotal ./price` | `price` | `./price` | `golden/price` |
+| `go test ./cart` | `cart` | `./cart` | `golden/cart` |
+| `make lint` | No match | All files matter | All files matter |
+
+These keys can stand in an entry:
+
+| Key | Meaning |
+| --- | --- |
+| `match` | **Required.** A regular expression for the `Check` trailer. The first entry that matches is used |
+| `packages` | The Go packages that the check tests. Their imports and `testdata` are added for you |
+| `files` | Other files and folders that the check reads |
+| `tags` | Go build tags for `packages` |
+| `build`, `copy` | Used in place of the `build` or `copy` at the top. Write `build: ""` or `copy: []` for none |
+| `overlay` | `true` is faster for bugs in Go code, but not safe for every check. See [Overlay](#overlay) |
+
+> [!IMPORTANT]
+> The check runs with only these files. If you forget one, most checks fail without a bug, and the mutant is `BROKEN`. A check that skips a test when a file is missing hides the mistake.
 
 ## Other languages
 
@@ -161,13 +215,9 @@ A bug can be in any file, and a check is any shell command. Go does not have to 
 > [!WARNING]
 > Without `Build`, a syntax error counts as `caught`. The check fails, but it never judged the bug.
 
-| Language | `Build` |
-| --- | --- |
-| JavaScript | `node --check src/total.js` |
-| TypeScript | `npx tsc --noEmit` |
-| PHP | `php -l src/Total.php` |
+[`examples`](examples) has a small project to copy from for each of these: [JavaScript](examples/javascript), [TypeScript](examples/typescript), [PHP](examples/php), [Go](examples/go), [Rust](examples/rust), [Java](examples/java), [Kotlin](examples/kotlin), [Swift](examples/swift), and [C#](examples/csharp).
 
-A mutant then looks like this:
+A mutant for JavaScript looks like this:
 
 ```diff
 the total ignores the tax
@@ -178,12 +228,12 @@ Build: node --check src/total.js
 diff --git a/src/total.js b/src/total.js
 ```
 
-And `.mutpatch.yaml` like this:
+The settings give each copy `node_modules`, and say what such a check reads:
 
 ```yaml
 copy: [node_modules]
 checks:
-  - match: ^node --test test/(\S+)\.test\.js$
+  - match: node --test test/(\S+)\.test\.js$   # $1 is total
     files: [src, test/$1.test.js, package.json, package-lock.json]
 ```
 
@@ -193,26 +243,7 @@ The cache does not see which `node` or `php` runs. Write its version in `mise.to
 
 A mutant that passed is not run again while its inputs are the same. Its line then says `cached`.
 
-By default the inputs are all files except the mutants, so any edit runs everything again. Say what a check reads to keep more:
-
-```yaml
-checks:
-  - match: ^go test .* \./(\S+)$   # a regular expression for the Check trailer
-    packages: [./$1]              # $1 is what the first group matched
-    files: [testdata/$1]
-```
-
-| Key | Meaning |
-| --- | --- |
-| `match` | **Required.** The first entry that matches a check counts |
-| `packages` | Go packages that it tests. What they import and their `testdata` are found with `go list` |
-| `tags` | Build tags for `packages`. `$1` works here too |
-| `files` | Other files and folders that it reads |
-| `overlay` | `true` saves the copy for bugs in Go code. See below |
-| `build`, `copy` | Take the place of the settings at the top. Without them those hold. `build: ""` and `copy: []` turn them off |
-
-> [!IMPORTANT]
-> The check runs with only these files. If you forget one, most checks fail without a bug, and the mutant is `BROKEN`. A check that skips a test when a file is missing hides the mistake.
+By default the inputs are all files except the mutants, so any edit runs everything again. To keep more, [say what a check reads](#say-what-a-check-reads).
 
 These are part of the inputs too: the patch and its trailers, `env`, the `copy` files, the Go version and settings, and the platform.
 
