@@ -53,7 +53,7 @@ MISSED        mutants/boundary.patch: 100 gets no discount
 
 | Method | Command | Needs |
 | --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/mutpatch@0.1.0"` | Nothing. Installs the prebuilt binary |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/mutpatch@0.1.1"` | Nothing. Installs the prebuilt binary |
 | `go tool` | `go get -tool github.com/mpyw/mutpatch/cmd/mutpatch@latest` | Go 1.27+ |
 | `go install` | `go install github.com/mpyw/mutpatch/cmd/mutpatch@latest` | Go 1.27+ |
 | Release archive | See below | Nothing |
@@ -71,13 +71,13 @@ It runs on macOS and Linux, and calls `git`.
 
 ```toml
 [tools]
-"github:mpyw/mutpatch" = "0.1.0"
+"github:mpyw/mutpatch" = "0.1.1"
 ```
 
 From a release archive, verified against the published checksums:
 
 ```bash
-VERSION=0.1.0
+VERSION=0.1.1
 BASE="https://github.com/mpyw/mutpatch/releases/download/v${VERSION}"
 curl -LO "${BASE}/mutpatch_${VERSION}_darwin_arm64.tar.gz"
 curl -LO "${BASE}/checksums.txt"
@@ -265,7 +265,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v4   # installs go and mutpatch from mise.toml
-      - uses: mpyw/mutpatch@v0.1.0
+      - uses: mpyw/mutpatch@v0.1.1
         with:
           shard: ${{ matrix.shard }}
 ```
