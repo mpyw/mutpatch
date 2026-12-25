@@ -1,0 +1,17 @@
+the discount is 20%
+
+Check: go test ./price
+
+diff --git a/price/price.go b/price/price.go
+index b4c5de4..4096665 100644
+--- a/price/price.go
++++ b/price/price.go
+@@ -4,7 +4,7 @@ package price
+ // Total takes 10% off from 100 up.
+ func Total(n int) int {
+ 	if n >= 100 {
+-		return n * 9 / 10
++		return n * 8 / 10
+ 	}
+ 	return n
+ }

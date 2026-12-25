@@ -1,0 +1,18 @@
+the discount is 20%
+
+Check: node --test test/total.test.js
+Build: node --check src/total.js
+
+diff --git a/src/total.js b/src/total.js
+index 0040d2c..8135890 100644
+--- a/src/total.js
++++ b/src/total.js
+@@ -1,7 +1,7 @@
+ // total takes 10% off from 100 up.
+ export function total(n) {
+   if (n >= 100) {
+-    return (n * 9) / 10;
++    return (n * 8) / 10;
+   }
+   return n;
+ }

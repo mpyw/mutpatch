@@ -1,0 +1,17 @@
+100 gets no discount
+
+Check: swift test --filter PriceTests
+Build: swift build
+
+diff --git a/Sources/Shop/Price.swift b/Sources/Shop/Price.swift
+index 2a21488..722b08e 100644
+--- a/Sources/Shop/Price.swift
++++ b/Sources/Shop/Price.swift
+@@ -1,6 +1,6 @@
+ /// Takes 10% off from 100 up.
+ public func total(_ n: Int) -> Int {
+-    if n >= 100 {
++    if n > 100 {
+         return n * 9 / 10
+     }
+     return n

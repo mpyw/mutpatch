@@ -1,0 +1,18 @@
+the discount is 20%
+
+Check: swift test --filter PriceTests
+Build: swift build
+
+diff --git a/Sources/Shop/Price.swift b/Sources/Shop/Price.swift
+index 2a21488..947d398 100644
+--- a/Sources/Shop/Price.swift
++++ b/Sources/Shop/Price.swift
+@@ -1,7 +1,7 @@
+ /// Takes 10% off from 100 up.
+ public func total(_ n: Int) -> Int {
+     if n >= 100 {
+-        return n * 9 / 10
++        return n * 8 / 10
+     }
+     return n
+ }

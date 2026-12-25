@@ -1,0 +1,3 @@
+checks:
+  - match: gradle .*test --tests (\S+Test)$
+    files: [src/main, src/test/kotlin/$1.kt, build.gradle.kts, settings.gradle.kts, gradle.properties]

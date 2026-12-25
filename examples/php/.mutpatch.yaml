@@ -1,0 +1,5 @@
+# composer install puts it there, and git ignores it.
+copy: [vendor]
+checks:
+  - match: phpunit tests/(\S+Test)\.php$
+    files: [src, tests/$1.php, composer.json, composer.lock]

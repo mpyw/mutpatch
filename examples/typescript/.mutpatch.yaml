@@ -1,0 +1,5 @@
+# npm ci puts it there, and git ignores it.
+copy: [node_modules]
+checks:
+  - match: node --test test/(\S+)\.test\.ts$
+    files: [src, test/$1.test.ts, package.json, package-lock.json, tsconfig.json]

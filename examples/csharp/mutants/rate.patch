@@ -1,0 +1,18 @@
+the discount is 20%
+
+Check: dotnet test --project tests --filter-class PriceTests
+Build: dotnet build src
+
+diff --git a/src/Price.cs b/src/Price.cs
+index adcb7d5..72d7169 100644
+--- a/src/Price.cs
++++ b/src/Price.cs
+@@ -7,7 +7,7 @@ public static class Price
+     {
+         if (n >= 100)
+         {
+-            return n * 9 / 10;
++            return n * 8 / 10;
+         }
+         return n;
+     }

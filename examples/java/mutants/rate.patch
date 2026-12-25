@@ -1,0 +1,18 @@
+the discount is 20%
+
+Check: mvn -q -Dtest=PriceTest test
+Build: mvn -q compile
+
+diff --git a/src/main/java/shop/Price.java b/src/main/java/shop/Price.java
+index 9e0bfe1..e9c7717 100644
+--- a/src/main/java/shop/Price.java
++++ b/src/main/java/shop/Price.java
+@@ -6,7 +6,7 @@ public final class Price {
+     /** Takes 10% off from 100 up. */
+     public static int total(int n) {
+         if (n >= 100) {
+-            return n * 9 / 10;
++            return n * 8 / 10;
+         }
+         return n;
+     }

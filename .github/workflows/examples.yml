@@ -1,0 +1,49 @@
+name: Examples
+
+on:
+  push:
+    branches: [main]
+    paths: [examples/**, .github/workflows/examples.yml]
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: [examples/**, .github/workflows/examples.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  example:
+    name: ${{ matrix.language }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript, typescript, php, go, rust, java, kotlin, swift, csharp]
+        include:
+          - language: typescript
+            setup: npm ci
+          - language: php
+            setup: composer install
+    env:
+      # Keeps mise from installing the tools of mutpatch itself too.
+      MISE_CEILING_PATHS: ${{ github.workspace }}/examples
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up mise
+        uses: jdx/mise-action@v4
+        with:
+          working_directory: examples/${{ matrix.language }}
+
+      - name: Install dependencies
+        if: matrix.setup
+        run: ${{ matrix.setup }}
+        working-directory: examples/${{ matrix.language }}
+
+      - name: Run mutpatch
+        uses: ./
+        with:
+          working-directory: examples/${{ matrix.language }}
+          cache: false

@@ -1,0 +1,18 @@
+100 gets no discount
+
+Check: dotnet test --project tests --filter-class PriceTests
+Build: dotnet build src
+
+diff --git a/src/Price.cs b/src/Price.cs
+index adcb7d5..6f718ab 100644
+--- a/src/Price.cs
++++ b/src/Price.cs
+@@ -5,7 +5,7 @@ public static class Price
+     /// <summary>Takes 10% off from 100 up.</summary>
+     public static int Total(int n)
+     {
+-        if (n >= 100)
++        if (n > 100)
+         {
+             return n * 9 / 10;
+         }

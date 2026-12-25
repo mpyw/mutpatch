@@ -1,0 +1,18 @@
+the discount is 20%
+
+Check: node --test test/total.test.ts
+Build: npx tsc
+
+diff --git a/src/total.ts b/src/total.ts
+index e2e6377..0893382 100644
+--- a/src/total.ts
++++ b/src/total.ts
+@@ -1,7 +1,7 @@
+ // total takes 10% off from 100 up.
+ export function total(n: number): number {
+   if (n >= 100) {
+-    return (n * 9) / 10;
++    return (n * 8) / 10;
+   }
+   return n;
+ }

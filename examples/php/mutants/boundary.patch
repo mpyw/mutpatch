@@ -1,0 +1,18 @@
+100 gets no discount
+
+Check: php vendor/bin/phpunit tests/PriceTest.php
+Build: php -l src/Price.php
+
+diff --git a/src/Price.php b/src/Price.php
+index 31a5a06..6d04382 100644
+--- a/src/Price.php
++++ b/src/Price.php
+@@ -9,7 +9,7 @@ final class Price
+     /** Takes 10% off from 100 up. */
+     public static function total(int $n): int
+     {
+-        if ($n >= 100) {
++        if ($n > 100) {
+             return intdiv($n * 9, 10);
+         }
+ 

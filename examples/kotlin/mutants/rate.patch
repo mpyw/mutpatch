@@ -1,0 +1,18 @@
+the discount is 20%
+
+Check: gradle -q test --tests PriceTest
+Build: gradle -q classes
+
+diff --git a/src/main/kotlin/Price.kt b/src/main/kotlin/Price.kt
+index 27a2eef..bf9d14c 100644
+--- a/src/main/kotlin/Price.kt
++++ b/src/main/kotlin/Price.kt
+@@ -1,7 +1,7 @@
+ /** Takes 10% off from 100 up. */
+ fun total(n: Int): Int {
+     if (n >= 100) {
+-        return n * 9 / 10
++        return n * 8 / 10
+     }
+     return n
+ }

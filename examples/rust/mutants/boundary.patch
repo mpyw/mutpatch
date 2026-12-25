@@ -1,0 +1,17 @@
+100 gets no discount
+
+Check: cargo test --test total
+Build: cargo build
+
+diff --git a/src/lib.rs b/src/lib.rs
+index 621b502..b746817 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,6 +1,6 @@
+ /// Takes 10% off from 100 up.
+ pub fn total(n: u32) -> u32 {
+-    if n >= 100 {
++    if n > 100 {
+         return n * 9 / 10;
+     }
+     n

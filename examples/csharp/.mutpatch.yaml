@@ -1,0 +1,8 @@
+# These servers would outlive the copy that they were started in.
+env:
+  DOTNET_CLI_USE_MSBUILD_SERVER: "0"
+  MSBUILDDISABLENODEREUSE: "1"
+  UseSharedCompilation: "false"
+checks:
+  - match: dotnet test .*--filter-class (\S+Tests)$
+    files: [src, tests/$1.cs, tests/Shop.Tests.csproj, global.json]

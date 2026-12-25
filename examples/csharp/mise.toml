@@ -1,0 +1,3 @@
+[tools]
+dotnet = "11.0.101"
+"github:mpyw/mutpatch" = "0.1.0"

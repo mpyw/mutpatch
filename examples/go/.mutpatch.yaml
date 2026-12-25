@@ -1,0 +1,5 @@
+checks:
+  - match: go test .*\./(\S+)$
+    packages: [./$1]
+    # Faster, and safe here: no test reads Go source files from disk.
+    overlay: true

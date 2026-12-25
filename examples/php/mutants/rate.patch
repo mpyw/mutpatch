@@ -1,0 +1,18 @@
+the discount is 20%
+
+Check: php vendor/bin/phpunit tests/PriceTest.php
+Build: php -l src/Price.php
+
+diff --git a/src/Price.php b/src/Price.php
+index 31a5a06..a07b652 100644
+--- a/src/Price.php
++++ b/src/Price.php
+@@ -10,7 +10,7 @@ final class Price
+     public static function total(int $n): int
+     {
+         if ($n >= 100) {
+-            return intdiv($n * 9, 10);
++            return intdiv($n * 8, 10);
+         }
+ 
+         return $n;
