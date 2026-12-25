@@ -1,0 +1,23 @@
+a new mutant moves others to another shard
+
+Check: go test -count=1 -run TestShards ./cmd/mutpatch
+
+diff --git a/cmd/mutpatch/choose.go b/cmd/mutpatch/choose.go
+--- a/cmd/mutpatch/choose.go
++++ b/cmd/mutpatch/choose.go
+@@ -25,13 +25,13 @@
+ 	}
+ 	var chosen []mutant.Mutant
+ 	matched := false
+-	for _, m := range mutants {
++	for i, m := range mutants {
+ 		text := m.Path + "\n" + m.Name + "\n" + m.Check + "\n" + string(m.Patch)
+ 		if !re.MatchString(text) {
+ 			continue
+ 		}
+ 		matched = true
+-		if chooseShard(m.Path, n) == k {
++		if (chooseShard(m.Path, n) == k || true) && i%n == k-1 {
+ 			chosen = append(chosen, m)
+ 		}
+ 	}

@@ -47,7 +47,7 @@ func newCommand() *cli.Command {
 		Version: commandVersion(),
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "run", Usage: "run only the mutants whose path or text matches this `REGEXP`"},
-			&cli.StringFlag{Name: "shard", Value: "1/1", Usage: "run only every n-th mutant from the k-th, given as `K/N`"},
+			&cli.StringFlag{Name: "shard", Value: "1/1", Usage: "run only part k of n of the mutants, given as `K/N`"},
 			&cli.IntFlag{Name: "jobs", Aliases: []string{"j"}, Value: runtime.NumCPU(), Usage: "run `N` mutants at once"},
 			&cli.DurationFlag{Name: "timeout", Value: 10 * time.Minute, Usage: "stop a command after this `DURATION`"},
 			&cli.BoolFlag{Name: "fail-fast", Usage: "pass -failfast to go test, which is faster but may not name every test that catches a bug"},

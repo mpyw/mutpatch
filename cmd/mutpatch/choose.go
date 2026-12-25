@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"regexp"
@@ -8,8 +10,8 @@ import (
 	"github.com/mpyw/mutpatch/internal/mutant"
 )
 
-// chooseMutants takes the shard first, so that a filter moves no mutant to
-// another one.
+// chooseMutants returns the mutants of a shard that match a filter. A shard may
+// have none, but it is an error when no shard has one.
 //
 //declscope:shared // command.go runs these
 func chooseMutants(mutants []mutant.Mutant, shard, filter string) ([]mutant.Mutant, error) {
@@ -22,14 +24,26 @@ func chooseMutants(mutants []mutant.Mutant, shard, filter string) ([]mutant.Muta
 		return nil, fmt.Errorf("--run: %w", err)
 	}
 	var chosen []mutant.Mutant
-	for i, m := range mutants {
+	matched := false
+	for _, m := range mutants {
 		text := m.Path + "\n" + m.Name + "\n" + m.Check + "\n" + string(m.Patch)
-		if i%n == k-1 && re.MatchString(text) {
+		if !re.MatchString(text) {
+			continue
+		}
+		matched = true
+		if chooseShard(m.Path, n) == k {
 			chosen = append(chosen, m)
 		}
 	}
-	if len(chosen) == 0 {
+	if !matched {
 		return nil, errors.New("no mutant to run")
 	}
 	return chosen, nil
+}
+
+// chooseShard goes by the path alone. By the place in the list, a new mutant would
+// move those after it to other shards, where their results are not cached.
+func chooseShard(path string, n int) int {
+	sum := sha256.Sum256([]byte(path))
+	return int(binary.BigEndian.Uint64(sum[:])%uint64(n)) + 1
 }

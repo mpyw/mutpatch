@@ -10,6 +10,8 @@ Seeds bugs that you write as patch files, and requires a check to catch each one
 
 A test that still passes with a bug in the code proves nothing about that bug. `mutpatch` applies one bug at a time and runs the check that must fail.
 
+It works with any language, and does more on its own [for Go](#other-languages).
+
 A mutant is a `git diff` with a few lines above it:
 
 ```diff
@@ -122,7 +124,7 @@ The exit status is 0 when all pass, 1 when one does not, and 2 on an error.
 | Option | Meaning |
 | --- | --- |
 | `--run REGEXP` | Run only the mutants whose path or text matches |
-| `--shard K/N` | Run every N-th mutant from the K-th. Use it to split CI jobs |
+| `--shard K/N` | Run part K of N. Use it to split CI jobs. The path of a mutant decides its part, so new mutants move no others |
 | `--jobs N`, `-j N` | Run N mutants at once. The default is the number of CPUs |
 | `--timeout DURATION` | Stop a command after this long. The default is `10m` |
 | `--fail-fast` | Pass `-failfast` to `go test`. It is faster, but may not name every test that catches a bug |
@@ -144,6 +146,48 @@ copy: [proof/.lake]
 env:
   LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/model
 ```
+
+## Other languages
+
+A bug can be in any file, and a check is any shell command. Go does not have to be installed. These parts are only automatic for Go:
+
+| | Go | Other languages |
+| --- | --- | --- |
+| A bug that does not build | Seen in the output of `go` | **Write a `Build` trailer** |
+| The files that a check reads | Found from `packages` | Write them in `files` |
+| The tests that caught a bug | Named in the result | Not named |
+| Dependencies that git ignores | Not in the repository | Write them in `copy` |
+
+> [!WARNING]
+> Without `Build`, a syntax error counts as `caught`. The check fails, but it never judged the bug.
+
+| Language | `Build` |
+| --- | --- |
+| JavaScript | `node --check src/total.js` |
+| TypeScript | `npx tsc --noEmit` |
+| PHP | `php -l src/Total.php` |
+
+A mutant then looks like this:
+
+```diff
+the total ignores the tax
+
+Check: node --test test/total.test.js
+Build: node --check src/total.js
+
+diff --git a/src/total.js b/src/total.js
+```
+
+And `.mutpatch.yaml` like this:
+
+```yaml
+copy: [node_modules]
+checks:
+  - match: ^node --test test/(\S+)\.test\.js$
+    files: [src, test/$1.test.js, package.json, package-lock.json]
+```
+
+The cache does not see which `node` or `php` runs. Write its version in `mise.toml` or `.tool-versions`. A change there runs the mutants again.
 
 ## Cache
 

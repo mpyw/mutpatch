@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -164,15 +165,65 @@ func TestChoose(t *testing.T) {
 		want string
 		code int
 	}{
-		{[]string{"--shard", "1/2"}, "m/1.patch: a bug\nm/3.patch: a bug\n", 0},
-		{[]string{"--shard", "2/2"}, "m/2.patch: a bug\n", 0},
 		{[]string{"--run", "two"}, "m/2.patch: a bug\n", 0},
-		{[]string{"--shard", "1/2", "--run", "two"}, "mutpatch: no mutant to run\n", 2},
+		{[]string{"--run", "none"}, "mutpatch: no mutant to run\n", 2},
 		{[]string{"--shard", "3/2"}, `mutpatch: --shard is "3/2", not k/n with 1 <= k <= n, such as 2/4` + "\n", 2},
 	} {
 		if code, out := commandExec(t, append(tt.args, "--list", "m")...); code != tt.code || out != tt.want {
 			t.Errorf("%v: exit %d, %q", tt.args, code, out)
 		}
+	}
+}
+
+// Each mutant is in one shard, and stays there when others come. A shard without
+// any passes, or a matrix would fail for having many jobs.
+func TestShards(t *testing.T) {
+	files := map[string]string{"f.txt": "good\n"}
+	for _, name := range []string{"a", "b", "c", "d", "e", "f"} {
+		files["mutants/"+name+".patch"] = commandPatch("Check: grep -q good f.txt", "good", name)
+	}
+	commandRepo(t, files)
+	shards := func(n int) map[string]int {
+		of := map[string]int{}
+		for k := 1; k <= n; k++ {
+			code, out := commandExec(t, "--list", "--shard", fmt.Sprintf("%d/%d", k, n))
+			if code != 0 {
+				t.Errorf("shard %d/%d: exit %d:\n%s", k, n, code, out)
+			}
+			for line := range strings.Lines(out) {
+				if of[line] != 0 {
+					t.Errorf("%q is in shards %d and %d", line, of[line], k)
+				}
+				of[line] = k
+			}
+		}
+		return of
+	}
+	before := shards(3)
+	if len(before) != 6 {
+		t.Errorf("%d of 6 mutants are in a shard: %v", len(before), before)
+	}
+	if err := os.WriteFile("mutants/0.patch", []byte(files["mutants/a.patch"]), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	after := shards(3)
+	for line, k := range before {
+		if after[line] != k {
+			t.Errorf("a new mutant moved %q from shard %d to %d", line, k, after[line])
+		}
+	}
+	empty := 0
+	for k := 1; k <= 20; k++ {
+		code, out := commandExec(t, "--shard", fmt.Sprintf("%d/20", k))
+		if code != 0 {
+			t.Errorf("shard %d/20: exit %d:\n%s", k, code, out)
+		}
+		if strings.Contains(out, "\n0 of 0 caught") {
+			empty++
+		}
+	}
+	if empty == 0 {
+		t.Error("no shard is empty, so nothing shows that one passes")
 	}
 }
 
