@@ -17,6 +17,15 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
+      fail-fast: false
+
+    # id-token: write lets the Codecov upload authenticate as this workflow run
+    # instead of with a stored token. A job's permissions replace the default, so
+    # contents: read is restated.
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -26,8 +35,17 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Run tests
-        run: go test -race ./...
+      - name: Run tests with coverage
+        run: go test -v -race -coverprofile=coverage.txt -covermode=atomic -coverpkg=./... ./...
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          files: ./coverage.txt
+          flags: unittests
+          name: codecov-${{ matrix.os }}
+          use_oidc: true
+        continue-on-error: true
 
       # mutpatch is held to its own rule, through the action that others use.
       - name: Run mutpatch on itself

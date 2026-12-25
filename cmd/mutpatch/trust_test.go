@@ -48,6 +48,17 @@ func TestNotCaught(t *testing.T) {
 			"mutants/2.patch": strings.Replace(trustGo("test ! -e lock && touch lock && sleep 0.3 && rm lock && go test .", nil)["mutants/1.patch"], "return 2", "return 3", 1),
 			"mutants/3.patch": strings.Replace(trustGo("test ! -e lock && touch lock && sleep 0.3 && rm lock && go test .", nil)["mutants/1.patch"], "return 2", "return 4", 1),
 		}), want: "MISSED"},
+		"a test binary is killed": {files: trustGo("go test .", map[string]string{
+			"x_test.go": "package x\n\nimport (\n\t\"os\"\n\t\"syscall\"\n\t\"testing\"\n)\n\nfunc Test(t *testing.T) {\n\tif unused() != 1 {\n\t\t_ = syscall.Kill(os.Getpid(), syscall.SIGKILL)\n\t\tselect {}\n\t}\n}\n",
+		}), want: "INCONCLUSIVE"},
+		"the build of the settings fails": {files: trustGo("go test .", map[string]string{".mutpatch.yaml": "build: echo no model; false\n"}), want: "BROKEN"},
+		"the patch does not apply to an overlay": {files: trustGo("go test .", map[string]string{
+			".mutpatch.yaml": "checks: [{match: go test, packages: [.], overlay: true}]\n",
+			"x.go":           "package x\n\nfunc unused() int { return 7 }\n",
+		}), want: "INCONCLUSIVE"},
+		"a quote in the path of an overlay": {files: trustGo("go test .", map[string]string{
+			".mutpatch.yaml": "checks: [{match: go test, packages: [.], overlay: true}]\n",
+		}), env: map[string]string{"MUTPATCH_CACHE_DIR": "o'brien"}, want: "MISSED"},
 		"the check asks git for changes": {files: trustGo(`git diff --exit-code && test -z "$(git status --porcelain)"`, nil), want: "MISSED"},
 		"the check is killed":            {files: trustGo("grep -q 'return 1' x.go || kill -9 $$", nil), want: "INCONCLUSIVE"},
 		"a child of the check is killed": {files: trustGo("grep -q 'return 1' x.go || sh -c 'kill -9 $$'", nil), want: "INCONCLUSIVE"},

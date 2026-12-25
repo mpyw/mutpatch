@@ -1,6 +1,7 @@
 # mutpatch
 
 [![CI](https://github.com/mpyw/mutpatch/actions/workflows/ci.yml/badge.svg)](https://github.com/mpyw/mutpatch/actions/workflows/ci.yml)
+[![Codecov](https://codecov.io/gh/mpyw/mutpatch/graph/badge.svg)](https://codecov.io/gh/mpyw/mutpatch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 Seeds bugs that you write as patch files, and requires a check to catch each one.

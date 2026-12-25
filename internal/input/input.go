@@ -300,9 +300,6 @@ func (h hasher) file(name string) (string, error) {
 	}
 	full := filepath.Join(h.root, name)
 	info, err := os.Lstat(full)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "deleted", nil
-	}
 	if err != nil {
 		return "", err
 	}

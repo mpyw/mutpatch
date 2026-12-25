@@ -19,6 +19,7 @@ func commandRepo(t *testing.T, files map[string]string) string {
 	dir := t.TempDir()
 	t.Chdir(dir)
 	t.Setenv("MUTPATCH_CACHE_DIR", t.TempDir())
+	t.Setenv("NO_COLOR", "1") // GitHub Actions gets colors otherwise
 	for name, text := range files {
 		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 			t.Fatal(err)
@@ -259,6 +260,27 @@ func TestTimeoutKillsChildren(t *testing.T) {
 	time.Sleep(3 * time.Second)
 	if _, err := os.Stat(late); err == nil {
 		t.Error("a child of the check outlived its timeout")
+	}
+}
+
+func TestReport(t *testing.T) {
+	commandRepo(t, map[string]string{
+		"f.txt":           "good\n",
+		"mutants/1.patch": commandPatch("Check: for i in 1 2 3 4; do echo \"--- FAIL: Test$i\"; done; grep -q good f.txt", "good", "bad"),
+		"mutants/2.patch": commandPatch("Check: true", "good", "bad"),
+		"mutants/3.patch": commandPatch("Check: false", "good", "bad"),
+	})
+	t.Setenv("GITHUB_ACTIONS", "true")
+	_, plain := commandExec(t)
+	t.Setenv("NO_COLOR", "")
+	_, colored := commandExec(t)
+	for _, want := range []string{"\033[32mcaught", "\033[1;31mMISSED", "\033[33mBROKEN", "by Test1, Test2, Test3 and 1 more"} {
+		if !strings.Contains(colored, want) {
+			t.Errorf("no %q in:\n%s", want, colored)
+		}
+	}
+	if strings.Contains(plain, "\033") {
+		t.Errorf("colors in spite of NO_COLOR:\n%s", plain)
 	}
 }
 
