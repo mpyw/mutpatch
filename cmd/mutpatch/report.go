@@ -19,6 +19,8 @@ type reportPrinter struct {
 }
 
 // newReportPrinter colors on a terminal and in GitHub Actions, unless NO_COLOR is set.
+//
+//declscope:shared // refresh.go prints with it too
 func newReportPrinter(w io.Writer) reportPrinter {
 	color := os.Getenv("GITHUB_ACTIONS") == "true"
 	if f, ok := w.(*os.File); ok && !color {
@@ -28,6 +30,7 @@ func newReportPrinter(w io.Writer) reportPrinter {
 	return reportPrinter{w, color && os.Getenv("NO_COLOR") == ""}
 }
 
+//declscope:shared // refresh.go prints with it too
 func (p reportPrinter) printf(format string, args ...any) {
 	_, _ = fmt.Fprintf(p.w, format, args...)
 }

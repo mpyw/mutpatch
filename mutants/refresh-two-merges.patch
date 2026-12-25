@@ -1,0 +1,17 @@
+the second way to line up two versions is not asked
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/git.go b/internal/refresh/git.go
+index 711bbc36e788..444e1d324e27 100644
+--- a/internal/refresh/git.go
++++ b/internal/refresh/git.go
+@@ -55,7 +55,7 @@ func gitMerge(ctx context.Context, dir string, ours, base, bugged []byte) ([]byt
+ 		}
+ 	}
+ 	var results [][]byte
+-	for _, algorithm := range []string{"myers", "histogram"} {
++	for _, algorithm := range []string{"myers", "myers"} {
+ 		out, err := git(ctx, dir, nil, "merge-file", "-p", "--diff-algorithm="+algorithm, "ours", "base", "bugged")
+ 		if code := gitExit(err); code > 0 && code < 128 {
+ 			return nil, placeDoubt("the lines of the bug changed, or lines next to them")

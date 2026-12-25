@@ -1,0 +1,16 @@
+lines that may have gone leave no doubt
+
+Check: go test -count=1 -run TestSamePlaceInSmallFiles ./internal/refresh
+
+diff --git a/internal/refresh/place.go b/internal/refresh/place.go
+index 9f5d1de30a4f..133414922e2d 100644
+--- a/internal/refresh/place.go
++++ b/internal/refresh/place.go
+@@ -75,7 +75,6 @@ func samePlace(base, ours []byte, old, made *gitdiff.File, came map[string]bool)
+ 			placeBeside(b, o, len(g.removed), bAt, oAt),
+ 			placeCopied(flatB, flatO, len(g.removed), bAt),
+ 			placeCameAnew(flatB, came, len(g.removed), bAt),
+-			placeGone(b, o, len(g.removed), bAt),
+ 			placeInside(b, o, g, to[i]),
+ 			placeEdited(b, o, g.removed, bAt, oAt),
+ 			placeSides(flatB, flatO, len(g.removed), bAt, oAt),

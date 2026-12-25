@@ -1,0 +1,17 @@
+a diff that was edited by hand counts as made for its index line
+
+Check: go test -count=1 -run TestKindsOfPatches ./internal/refresh
+
+diff --git a/internal/refresh/mutant.go b/internal/refresh/mutant.go
+index 17d240e5af34..4b9dabd00cef 100644
+--- a/internal/refresh/mutant.go
++++ b/internal/refresh/mutant.go
+@@ -171,7 +171,7 @@ func (s mutantSection) refresh(ctx context.Context) ([]byte, []MutantMove, error
+ 	}
+ 	if id, err := gitBlobID(ctx, bugged, ""); err != nil {
+ 		return nil, nil, err
+-	} else if !strings.HasPrefix(id, s.NewOIDPrefix) {
++	} else if id == "" {
+ 		return nil, nil, placeDoubt("the diff does not fit its index line: it was edited by hand, or has no context")
+ 	}
+ 	dir, err := os.MkdirTemp("", "mutpatch-refresh-")

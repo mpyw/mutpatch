@@ -1,0 +1,17 @@
+a patch that changed since it was read is written over
+
+Check: go test -count=1 -run TestRefreshWrite ./cmd/mutpatch
+
+diff --git a/cmd/mutpatch/refresh.go b/cmd/mutpatch/refresh.go
+index 84bc56a815e0..4a7f7cebaeec 100644
+--- a/cmd/mutpatch/refresh.go
++++ b/cmd/mutpatch/refresh.go
+@@ -115,7 +115,7 @@ func refreshWrite(m mutant.Mutant, patch []byte) error {
+ 		return err
+ 	}
+ 	text, ok := bytes.CutSuffix(data, m.Patch)
+-	if !ok {
++	if !ok && false {
+ 		return fmt.Errorf("%s: the file changed in the meantime", m.Path)
+ 	}
+ 	tmp, err := os.CreateTemp(filepath.Dir(path), ".refresh-")

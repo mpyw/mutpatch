@@ -1,0 +1,17 @@
+a name that went away in one place leaves no doubt
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/place.go b/internal/refresh/place.go
+index 9f5d1de30a4f..fcb0988c7fb7 100644
+--- a/internal/refresh/place.go
++++ b/internal/refresh/place.go
+@@ -397,7 +397,7 @@ func placeSameNames(base, ours []byte, f *gitdiff.File) error {
+ 		switch {
+ 		case was[name] > 0 && is[name] == 0:
+ 			return placeDoubt(fmt.Sprintf("the bug uses %s, which is not in the file any more", name))
+-		case had[name] == 0 && was[name] > is[name]:
++		case had[name] == 0 && was[name] < 0:
+ 			return placeDoubt(fmt.Sprintf("the bug brings in %s, which the file uses less than before, as if it has a new name", name))
+ 		}
+ 	}

@@ -1,0 +1,17 @@
+refresh writes without --write
+
+Check: go test -count=1 -run 'TestRefresh$' ./cmd/mutpatch
+
+diff --git a/cmd/mutpatch/refresh.go b/cmd/mutpatch/refresh.go
+index 84bc56a815e0..05bf260e8b92 100644
+--- a/cmd/mutpatch/refresh.go
++++ b/cmd/mutpatch/refresh.go
+@@ -78,7 +78,7 @@ func refreshAction(ctx context.Context, cmd *cli.Command) error {
+ 				p.printf("    was %s\n    now %s\n", strings.TrimSpace(was), strings.TrimSpace(now))
+ 			}
+ 			p.printf("%s\n", res.Patch)
+-			if write {
++			if write || true {
+ 				if err := refreshWrite(m, res.Patch); err != nil {
+ 					return err
+ 				}

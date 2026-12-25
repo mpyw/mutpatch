@@ -91,7 +91,7 @@ tar xzf "mutpatch_${VERSION}_darwin_arm64.tar.gz"
 ## Write a mutant
 
 1. Edit the code to add the bug.
-2. Save `git diff` to `mutants/<name>.patch`. Folders below `mutants` are fine.
+2. Save `git diff` to `mutants/<name>.patch`. Folders below `mutants` are fine. Keep its `index` line, which [`refresh`](#refresh-patches) needs.
 3. Take the bug out of your checkout.
 4. Add the name, a blank line, and the trailers above the diff.
 
@@ -103,6 +103,58 @@ tar xzf "mutpatch_${VERSION}_darwin_arm64.tar.gz"
 | `Open` | Why no check catches the bug yet, such as an issue number |
 
 Prose may stand between the name and the trailers. A patch may change several files, in any language.
+
+## Refresh patches
+
+When the code around a bug changes, its patch may no longer apply, and the mutant is `INCONCLUSIVE`. This shows such patches, made again for the code as it is now:
+
+```console
+$ mutpatch refresh
+stale    mutants/boundary.patch: 100 gets no discount
+    was price.go:5  func Total(n int) int {
+    now price.go:9  func Total(n int) int {
+diff --git a/price.go b/price.go
+index 2219cfd09717..338e63628b8a 100644
+--- a/price.go
++++ b/price.go
+@@ -6,7 +6,7 @@ var errNegative = errors.New("negative")
+ 
+ // Total takes 10% off.
+ func Total(n int) int {
+-	if n >= 100 {
++	if n > 100 {
+ 		return n * 9 / 10
+ 	}
+ 	return n
+
+0 of 1 fit, 1 stale, 0 refused
+Nothing is written. Check that each bug is still the one that its name says, then use --write.
+```
+
+It writes nothing until you add `--write`. The name and the trailers stay as they are.
+
+> [!CAUTION]
+> Read each diff. A bug that lands in the wrong place can be `caught` there too, and then its old place has no guard. `refresh` refuses most doubtful places, but it cannot see all. Look twice when code near the bug was copied. After `--write`, run `mutpatch` and check that the same tests catch it.
+
+A patch is `REFUSED` when the place of the bug is in doubt. It can be `REFUSED` even if it still applies. Make it again by hand then.
+
+| Refused when | Why |
+| --- | --- |
+| The lines of the bug changed, or lines next to them | It may be another bug now |
+| Other code looks as much like the old place | The merge could take one for the other |
+| A line of the bug, or one of the three next to it on each side, is there more often than before | The code may have been copied, and the original changed |
+| A line of the bug, or the next one on each side, is a new line in the file | The same |
+| The bug was in a block that is still there, and would be in another one | It would be put in code that looks like it |
+| A line that is in the file only once was above the bug, and would be below it, or the other way round | The bug would be in another section |
+| The lines of the bug may as well be deleted, and others like them stayed | The bug would be put in one of the others |
+| The lines next to the bug are new | Nothing says that the place is the same |
+| `git apply` would put the bug in another place | One of the two is wrong |
+| The bug uses a name that the file has no more, or brings in one that is there less often | The name may have changed, and the bug would not build |
+| The diff has no `index` line, or git has no longer the version that it names | Nothing says what the patch was made for |
+| The diff was edited by hand, has text after it, or has two parts about one file | It is not what `git diff` wrote |
+| The file is binary, has other line ends in git, or was renamed or deleted by the patch | Only a patch of plain text can be made again |
+
+Keep the `index` line that `git diff` writes, and commit the code before you make a patch. `--write` refuses a patch until you `git add` the changed file, because the next refresh needs that version. Run it at the root of the repository. `--run` and paths choose mutants as for `mutpatch`. The exit status is 1 when a patch is refused, or stale and not written.
 
 ## Outcomes
 

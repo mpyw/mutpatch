@@ -1,0 +1,16 @@
+a heading that was above the bug can be below it
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/place.go b/internal/refresh/place.go
+index 9f5d1de30a4f..27d75c296bc9 100644
+--- a/internal/refresh/place.go
++++ b/internal/refresh/place.go
+@@ -78,7 +78,6 @@ func samePlace(base, ours []byte, old, made *gitdiff.File, came map[string]bool)
+ 			placeGone(b, o, len(g.removed), bAt),
+ 			placeInside(b, o, g, to[i]),
+ 			placeEdited(b, o, g.removed, bAt, oAt),
+-			placeSides(flatB, flatO, len(g.removed), bAt, oAt),
+ 		} {
+ 			if err != nil {
+ 				return err

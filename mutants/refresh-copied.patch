@@ -1,0 +1,16 @@
+code that was copied leaves no doubt
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/place.go b/internal/refresh/place.go
+index 9f5d1de30a4f..0f3b962dbe34 100644
+--- a/internal/refresh/place.go
++++ b/internal/refresh/place.go
+@@ -73,7 +73,6 @@ func samePlace(base, ours []byte, old, made *gitdiff.File, came map[string]bool)
+ 			// Code that went a level deeper can line up with its neighbor.
+ 			placeRivals(flatB, flatO, placeFlat(g.removed), bAt, oAt),
+ 			placeBeside(b, o, len(g.removed), bAt, oAt),
+-			placeCopied(flatB, flatO, len(g.removed), bAt),
+ 			placeCameAnew(flatB, came, len(g.removed), bAt),
+ 			placeGone(b, o, len(g.removed), bAt),
+ 			placeInside(b, o, g, to[i]),

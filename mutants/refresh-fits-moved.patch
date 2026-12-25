@@ -1,0 +1,17 @@
+a patch that still applies is not asked for its place
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/mutant.go b/internal/refresh/mutant.go
+index 17d240e5af34..c2a0adf19bfd 100644
+--- a/internal/refresh/mutant.go
++++ b/internal/refresh/mutant.go
+@@ -196,7 +196,7 @@ func (s mutantSection) refresh(ctx context.Context) ([]byte, []MutantMove, error
+ 	}
+ 	if now, err := s.apply(ours); taken && err == nil && bytes.Equal(now, merged) {
+ 		// It fits as it is. It can still be in other code than it was made for.
+-		err := mutantSure(base, ours, s.File, s.File, came)
++		var err error
+ 		if why, ok := errors.AsType[placeDoubt](err); ok {
+ 			return nil, nil, "it still applies, but " + why
+ 		}

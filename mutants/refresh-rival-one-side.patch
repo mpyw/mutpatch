@@ -1,0 +1,17 @@
+a place that is as good on one side is no rival
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/place.go b/internal/refresh/place.go
+index 9f5d1de30a4f..6eb3185c2623 100644
+--- a/internal/refresh/place.go
++++ b/internal/refresh/place.go
+@@ -95,7 +95,7 @@ func samePlace(base, ours []byte, old, made *gitdiff.File, came map[string]bool)
+ func placeRivals(b, o, removed []string, bAt, oAt int) error {
+ 	n := len(removed)
+ 	up, down := placeAgree(b, o, bAt, oAt, n)
+-	rival := func(up2, down2 int) bool { return up2 >= up || down2 >= down }
++	rival := func(up2, down2 int) bool { return up2 > up || down2 > down || up2 == up && down2 == down }
+ 	for at := range len(o) - n + 1 {
+ 		if at != oAt && slices.Equal(o[at:at+n], removed) && rival(placeAgree(b, o, bAt, at, n)) {
+ 			return placeDoubt(fmt.Sprintf("a merge puts the bug at line %d, and line %d fits as well", oAt+1, at+1))

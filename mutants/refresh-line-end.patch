@@ -1,0 +1,17 @@
+a line without its line end is another line
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/place.go b/internal/refresh/place.go
+index 9f5d1de30a4f..b5e8d790d7d5 100644
+--- a/internal/refresh/place.go
++++ b/internal/refresh/place.go
+@@ -345,7 +345,7 @@ func placeIn(data []byte, g placeGroup) (line int64, in string) {
+ func placeFlat(lines []string) []string {
+ 	flat := make([]string, len(lines))
+ 	for i, line := range lines {
+-		flat[i] = strings.TrimRight(strings.TrimLeft(line, " \t"), "\r\n")
++		flat[i] = strings.TrimLeft(line, " \t")
+ 	}
+ 	return flat
+ }

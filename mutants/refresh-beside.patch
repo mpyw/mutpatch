@@ -1,0 +1,16 @@
+a bug can stand next to lines that are all new
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/place.go b/internal/refresh/place.go
+index 9f5d1de30a4f..1edd37ff8b3e 100644
+--- a/internal/refresh/place.go
++++ b/internal/refresh/place.go
+@@ -72,7 +72,6 @@ func samePlace(base, ours []byte, old, made *gitdiff.File, came map[string]bool)
+ 			placeRivals(b, o, g.removed, bAt, oAt),
+ 			// Code that went a level deeper can line up with its neighbor.
+ 			placeRivals(flatB, flatO, placeFlat(g.removed), bAt, oAt),
+-			placeBeside(b, o, len(g.removed), bAt, oAt),
+ 			placeCopied(flatB, flatO, len(g.removed), bAt),
+ 			placeCameAnew(flatB, came, len(g.removed), bAt),
+ 			placeGone(b, o, len(g.removed), bAt),

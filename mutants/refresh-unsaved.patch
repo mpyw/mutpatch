@@ -1,0 +1,17 @@
+a new patch names a version that git does not have
+
+Check: go test -count=1 -run 'TestRefresh$' ./cmd/mutpatch
+
+diff --git a/cmd/mutpatch/refresh.go b/cmd/mutpatch/refresh.go
+index 84bc56a815e0..8ed0142e8ec7 100644
+--- a/cmd/mutpatch/refresh.go
++++ b/cmd/mutpatch/refresh.go
+@@ -63,7 +63,7 @@ func refreshAction(ctx context.Context, cmd *cli.Command) error {
+ 		if err != nil {
+ 			return fmt.Errorf("%s: %w", m.Path, err)
+ 		}
+-		if write && res.Unsaved != "" {
++		if false {
+ 			res.Refused = res.Unsaved + ": git does not have this file as it is now, so run git add on it first"
+ 		}
+ 		switch {

@@ -1,0 +1,16 @@
+a place that differs in its indentation only is no rival
+
+Check: go test -count=1 -run TestMutant$ ./internal/refresh
+
+diff --git a/internal/refresh/place.go b/internal/refresh/place.go
+index 9f5d1de30a4f..71d7bf5f0d49 100644
+--- a/internal/refresh/place.go
++++ b/internal/refresh/place.go
+@@ -71,7 +71,6 @@ func samePlace(base, ours []byte, old, made *gitdiff.File, came map[string]bool)
+ 		for _, err := range []error{
+ 			placeRivals(b, o, g.removed, bAt, oAt),
+ 			// Code that went a level deeper can line up with its neighbor.
+-			placeRivals(flatB, flatO, placeFlat(g.removed), bAt, oAt),
+ 			placeBeside(b, o, len(g.removed), bAt, oAt),
+ 			placeCopied(flatB, flatO, len(g.removed), bAt),
+ 			placeCameAnew(flatB, came, len(g.removed), bAt),

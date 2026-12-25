@@ -1,0 +1,17 @@
+a diff that git apply does not take fits its own version
+
+Check: go test -count=1 -run TestKindsOfPatches ./internal/refresh
+
+diff --git a/internal/refresh/mutant.go b/internal/refresh/mutant.go
+index 17d240e5af34..9e537902f806 100644
+--- a/internal/refresh/mutant.go
++++ b/internal/refresh/mutant.go
+@@ -254,7 +254,7 @@ func (s mutantSection) apply(to []byte) ([]byte, error) {
+ // for. Only an edit by hand leads there.
+ func (s mutantSection) holds(ctx context.Context) error {
+ 	_, err := git(ctx, ".", s.diff, "apply", "--check", "--whitespace=nowarn", "-")
+-	if gitExit(err) == 1 {
++	if gitExit(err) == 1 && false {
+ 		return placeDoubt("git apply does not take the diff, as if it was edited by hand")
+ 	}
+ 	return err

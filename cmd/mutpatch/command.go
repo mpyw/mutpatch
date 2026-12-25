@@ -17,6 +17,7 @@ import (
 	"github.com/mpyw/mutpatch/internal/mutant"
 )
 
+//declscope:shared // refresh.go fails with it too
 var errCommandNotCaught = errors.New("not every bug is caught")
 
 // runCommand returns the exit status: 1 when a bug is not caught, 2 on an error.
@@ -46,16 +47,17 @@ func newCommand() *cli.Command {
 			"Exit status: 0 when every bug is caught, 1 when one is not, 2 on an error.",
 		Version: commandVersion(),
 		Flags: []cli.Flag{
-			&cli.StringFlag{Name: "run", Usage: "run only the mutants whose path or text matches this `REGEXP`"},
-			&cli.StringFlag{Name: "shard", Value: "1/1", Usage: "run only part k of n of the mutants, given as `K/N`"},
-			&cli.IntFlag{Name: "jobs", Aliases: []string{"j"}, Value: runtime.NumCPU(), Usage: "run `N` mutants at once"},
-			&cli.DurationFlag{Name: "timeout", Value: 10 * time.Minute, Usage: "stop a command after this `DURATION`"},
-			&cli.BoolFlag{Name: "fail-fast", Usage: "pass -failfast to go test, which is faster but may not name every test that catches a bug"},
-			&cli.StringFlag{Name: "cache-dir", Sources: cli.EnvVars("MUTPATCH_CACHE_DIR"), Usage: "keep results in this `FOLDER` (default: mutpatch in the user's cache folder)"},
-			&cli.BoolFlag{Name: "no-cache", Usage: "run every mutant, and keep no result"},
-			&cli.BoolFlag{Name: "list", Usage: "print the mutants and run nothing"},
+			&cli.StringFlag{Name: "run", Local: true, Usage: "run only the mutants whose path or text matches this `REGEXP`"},
+			&cli.StringFlag{Name: "shard", Local: true, Value: "1/1", Usage: "run only part k of n of the mutants, given as `K/N`"},
+			&cli.IntFlag{Name: "jobs", Local: true, Aliases: []string{"j"}, Value: runtime.NumCPU(), Usage: "run `N` mutants at once"},
+			&cli.DurationFlag{Name: "timeout", Local: true, Value: 10 * time.Minute, Usage: "stop a command after this `DURATION`"},
+			&cli.BoolFlag{Name: "fail-fast", Local: true, Usage: "pass -failfast to go test, which is faster but may not name every test that catches a bug"},
+			&cli.StringFlag{Name: "cache-dir", Local: true, Sources: cli.EnvVars("MUTPATCH_CACHE_DIR"), Usage: "keep results in this `FOLDER` (default: mutpatch in the user's cache folder)"},
+			&cli.BoolFlag{Name: "no-cache", Local: true, Usage: "run every mutant, and keep no result"},
+			&cli.BoolFlag{Name: "list", Local: true, Usage: "print the mutants and run nothing"},
 		},
-		Action: commandAction,
+		Action:   commandAction,
+		Commands: []*cli.Command{newRefreshCommand()},
 		// runCommand prints the errors and chooses the exit status.
 		OnUsageError:   func(_ context.Context, _ *cli.Command, err error, _ bool) error { return err },
 		ExitErrHandler: func(context.Context, *cli.Command, error) {},
@@ -72,6 +74,16 @@ func commandVersion() string {
 	return cmp.Or(info.Main.Version, "unknown")
 }
 
+// commandPaths are the patch files and folders that the user names.
+//
+//declscope:shared // refresh.go reads them the same way
+func commandPaths(cmd *cli.Command) []string {
+	if cmd.Args().Present() {
+		return cmd.Args().Slice()
+	}
+	return []string{"mutants"}
+}
+
 func commandAction(ctx context.Context, cmd *cli.Command) error {
 	jobs := cmd.Int("jobs")
 	if jobs < 1 {
@@ -82,11 +94,7 @@ func commandAction(ctx context.Context, cmd *cli.Command) error {
 	if err := errors.Join(err, gone); err != nil {
 		return err
 	}
-	paths := cmd.Args().Slice()
-	if len(paths) == 0 {
-		paths = []string{"mutants"}
-	}
-	mutants, err := mutant.Load(paths)
+	mutants, err := mutant.Load(commandPaths(cmd))
 	if err != nil {
 		return err
 	}
