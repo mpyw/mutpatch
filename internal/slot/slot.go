@@ -369,6 +369,9 @@ func copyExtra(ctx context.Context, from, to string, names []string) error {
 	return nil
 }
 
+// copyCloneFlags make cp clone blocks, on each platform that there is a binary for.
+var copyCloneFlags = map[string]string{"darwin": "-c", "linux": "--reflink=auto"}
+
 // copyTree copies with cp, which clones the blocks where the file system can. A
 // folder that is there already gets the files added.
 func copyTree(ctx context.Context, from, to string) error {
@@ -378,11 +381,7 @@ func copyTree(ctx context.Context, from, to string) error {
 	if info, err := os.Stat(to); err == nil && info.IsDir() {
 		from += "/."
 	}
-	clone := "--reflink=auto"
-	if runtime.GOOS == "darwin" {
-		clone = "-c"
-	}
-	if out, err := exec.CommandContext(ctx, "cp", "-Rp", clone, from, to).CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(ctx, "cp", "-Rp", copyCloneFlags[runtime.GOOS], from, to).CombinedOutput(); err != nil {
 		return fmt.Errorf("copy %s: %w: %s", from, err, bytes.TrimSpace(out))
 	}
 	return nil

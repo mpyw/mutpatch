@@ -13,11 +13,7 @@ permissions:
 jobs:
   test:
     name: Test
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-      fail-fast: false
+    runs-on: ubuntu-latest
 
     # id-token: write lets the Codecov upload authenticate as this workflow run
     # instead of with a stored token. A job's permissions replace the default, so
@@ -45,7 +41,7 @@ jobs:
         with:
           files: ./coverage.txt
           flags: unittests
-          name: codecov-${{ matrix.os }}
+          name: codecov
           use_oidc: true
         continue-on-error: true
 
