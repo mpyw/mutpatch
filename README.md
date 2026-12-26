@@ -175,24 +175,47 @@ It works without any settings. Add a `.mutpatch.yaml` at the root if your checks
 
 ### Prepare the copies
 
-Each mutant gets its own copy of the repository. If your checks need more than what is in git, set it up here.
+Each mutant gets its own copy of the repository. If your checks need more than what is in git, add these keys at the top of `.mutpatch.yaml`.
 
-This is a typical setup for a project with a [Lean](https://lean-lang.org/) model in `proof`, whose tests compare the code with the model:
+The examples are from a typical project with a [Lean](https://lean-lang.org/) model in `proof`, whose tests compare the code with the model.
+
+<table>
+<tr><th>Key</th><th>Meaning</th><th>Example for Lean</th></tr>
+<tr>
+<td><code>copy</code></td>
+<td>Ignored files and folders to copy as well. Here it is the build folder of Lake, so that not everything is built again</td>
+<td>
 
 ```yaml
 copy: [proof/.lake]
+```
+
+</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td>A command to run once without a bug, and then before each check with the bug in place</td>
+<td>
+
+```yaml
 build: cd proof && lake build model
+```
+
+</td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td>Environment variables for the commands. The tests of this project read <code>LEAN_MODEL</code> to find the built program</td>
+<td>
+
+```yaml
 env:
   LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/model
 ```
 
-Lake keeps its build in `proof/.lake`, which git ignores, so `copy` brings it along. `build` then only has to compile what the bug changed. The tests find the finished program through `LEAN_MODEL`, a variable that this project made up.
-
-| Key | Meaning |
-| --- | --- |
-| `copy` | Ignored files and folders to copy as well |
-| `build` | A command to run once without a bug, and then before each check with the bug in place |
-| `env` | Environment variables for the commands |
+</td>
+</tr>
+</table>
 
 `$MUTPATCH_ROOT` is the folder of the copy. Using a variable that isn't set is an error. For a literal dollar sign, write `$$`.
 
