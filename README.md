@@ -91,12 +91,12 @@ tar xzf "mutpatch_${VERSION}_darwin_arm64.tar.gz"
 3. Revert the bug.
 4. At the top of the patch, write a name, a blank line, and at least a `Check:` line.
 
-| Trailer | Meaning |
-| --- | --- |
-| `Check` | **Required.** The shell command that should fail |
-| `Expect` | A regular expression that the output of the failing check has to match |
-| `Build` | A command that has to pass even with the bug, run before the check |
-| `Open` | Why nothing catches this bug yet, for example an issue number |
+| Trailer | Meaning | Example for Go |
+| --- | --- | --- |
+| `Check` | **Required.** The shell command that should fail | `go test -run TestTotal ./price` |
+| `Expect` | A regular expression that the output of the failing check has to match | `Total\(100\) = 100, want 90` |
+| `Build` | A command that has to pass even with the bug, run before the check | `go build ./...` |
+| `Open` | Why nothing catches this bug yet, for example an issue number | `#12` |
 
 You can write an explanation between the name and these lines. One patch can touch several files.
 
