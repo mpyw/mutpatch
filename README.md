@@ -221,16 +221,98 @@ For `go test ./cart`, that means the package `./cart` and the folder `golden/car
 
 An entry can have these keys:
 
-| Key | Meaning |
-| --- | --- |
-| `match` | **Required.** A regular expression for the `Check` trailer. The first entry that matches is used |
-| `packages` | The Go packages under test. Their imports and `testdata` are included automatically |
-| `files` | Anything else the check reads |
-| `exclude` | Globs of files and folders to leave out. They match whole paths, and `*` does not match `/` |
-| `tags` | Go build tags for `packages`, such as `tags: integration` |
-| `build`, `copy` | Replace the `build` or `copy` at the top. `build: ""` and `copy: []` turn them off |
-| `serial` | With `true`, only one of these checks runs at a time, for checks that need a lot of memory. Other checks still run alongside |
-| `overlay` | With `true`, bugs in Go code run faster, but not every check can use it. See [Overlay](#overlay) |
+<table>
+<tr><th>Key</th><th>Meaning</th><th>Example for Go</th></tr>
+<tr>
+<td><code>match</code></td>
+<td><strong>Required.</strong> A regular expression for the <code>Check</code> trailer. The first entry that matches is used</td>
+<td>
+
+```yaml
+match: go test .*\./(\S+)$
+```
+
+</td>
+</tr>
+<tr>
+<td><code>packages</code></td>
+<td>The Go packages under test. Their imports and <code>testdata</code> are included automatically</td>
+<td>
+
+```yaml
+packages: [./$1]
+```
+
+</td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>Anything else the check reads</td>
+<td>
+
+```yaml
+files: [golden/$1, schema.sql]
+```
+
+</td>
+</tr>
+<tr>
+<td><code>exclude</code></td>
+<td>Globs of files and folders to leave out. They match whole paths, and <code>*</code> does not match <code>/</code></td>
+<td>
+
+```yaml
+exclude: ["*.md", docs]
+```
+
+</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>Go build tags for <code>packages</code></td>
+<td>
+
+```yaml
+tags: integration
+```
+
+</td>
+</tr>
+<tr>
+<td><code>build</code>, <code>copy</code></td>
+<td>Replace the <code>build</code> or <code>copy</code> at the top. <code>build: ""</code> and <code>copy: []</code> turn them off</td>
+<td>
+
+```yaml
+build: go generate ./...
+copy: []
+```
+
+</td>
+</tr>
+<tr>
+<td><code>serial</code></td>
+<td>With <code>true</code>, only one of these checks runs at a time, for checks that need a lot of memory. Other checks still run alongside</td>
+<td>
+
+```yaml
+serial: true
+```
+
+</td>
+</tr>
+<tr>
+<td><code>overlay</code></td>
+<td>With <code>true</code>, bugs in Go code run faster, but not every check can use it. See <a href="#overlay">Overlay</a></td>
+<td>
+
+```yaml
+overlay: true
+```
+
+</td>
+</tr>
+</table>
 
 The copy then contains only these files. If you forget one, the check usually fails even without the bug, and you see `BROKEN`. The exception is a test that skips itself when a file is missing, because then nobody notices.
 
