@@ -175,7 +175,9 @@ It works without any settings. Add a `.mutpatch.yaml` at the root if your checks
 
 ### Prepare the copies
 
-Each mutant gets its own copy of the repository. If your checks need more than what is in git, set it up here:
+Each mutant gets its own copy of the repository. If your checks need more than what is in git, set it up here.
+
+This is a typical setup for a project with a [Lean](https://lean-lang.org/) model in `proof`, whose tests compare the code with the model:
 
 ```yaml
 copy: [proof/.lake]
@@ -183,6 +185,8 @@ build: cd proof && lake build model
 env:
   LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/model
 ```
+
+Lake keeps its build in `proof/.lake`, which git ignores, so `copy` brings it along. `build` then only has to compile what the bug changed. The tests find the finished program through `LEAN_MODEL`, a variable that this project made up.
 
 | Key | Meaning |
 | --- | --- |
