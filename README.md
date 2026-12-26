@@ -221,7 +221,7 @@ build: cd proof && lake build model
 
 ```yaml
 env:
-  LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/model
+  DATA_DIR: $MUTPATCH_ROOT/data
 ```
 
 </td>
