@@ -171,61 +171,77 @@ Patches are applied with git, which looks at the surrounding lines. If your code
 
 ## Configure
 
-It works without any settings. Add a `.mutpatch.yaml` at the root if your checks need [something that isn't in git](#prepare-the-copies), or if you want to [run less after each edit](#say-what-a-check-reads).
+It works without any settings. Add a `.mutpatch.yaml` at the root if your checks need something that isn't in git, or if you want to run less after each edit.
 
-### Prepare the copies
-
-Each mutant gets its own copy of the repository. If your checks need more than what is in git, set it up here.
-
-This is a typical setup for a project with a [Lean](https://lean-lang.org/) model in `proof`, whose tests compare the code with the model:
+This one is for a Go project with a [Lean](https://lean-lang.org/) model in `proof`, whose tests compare the code with the model:
 
 ```yaml
+# Bring the build folder of Lake, which git ignores, and build the model again
+# with the bug in place. The tests find the model through LEAN_MODEL.
 copy: [proof/.lake]
 build: cd proof && lake build model
 env:
   LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/model
-```
 
-Lake keeps its build in `proof/.lake`, which git ignores, so `copy` brings it along. `build` then only has to compile what the bug changed. The tests find the finished program through `LEAN_MODEL`, a variable that this project made up.
-
-| Key | Meaning |
-| --- | --- |
-| `copy` | Ignored files and folders to copy as well |
-| `build` | A command to run once without a bug, and then before each check with the bug in place |
-| `env` | Environment variables for the commands |
-
-`$MUTPATCH_ROOT` is the folder of the copy. Using a variable that isn't set is an error. For a literal dollar sign, write `$$`.
-
-### Say what a check reads
-
-By default, editing any file runs every mutant again. `checks` tells `mutpatch` which files a check depends on:
-
-```yaml
-checks:
-  - match: go test .*\./price$
-    packages: [./price]
-```
-
-Now mutants whose `Check` is `go test ... ./price` only run again when the `price` package or something it imports changes.
-
-You don't need an entry for every package. Capture the name in `match` and use it as `$1`:
-
-```yaml
+# "go test ./price" depends on the package ./price and on the model.
 checks:
   - match: go test .*\./(\S+)$
     packages: [./$1]
-    files: [golden/$1]
+    files: [proof]
 ```
 
-For `go test ./cart`, that means the package `./cart` and the folder `golden/cart`. A check that matches no entry, such as `make lint`, still depends on every file.
-
-An entry can have these keys:
-
 <table>
-<tr><th>Key</th><th>Meaning</th><th>Example for Go</th></tr>
+<tr><th>Key</th><th>Meaning</th><th>Example</th></tr>
 <tr>
-<td><code>match</code></td>
-<td><strong>Required.</strong> A regular expression for the <code>Check</code> trailer. The first entry that matches is used</td>
+<td><code>copy</code></td>
+<td>Ignored files and folders to copy as well</td>
+<td>
+
+```yaml
+copy: [proof/.lake]
+```
+
+</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td>A command to run once without a bug, and then before each check with the bug in place</td>
+<td>
+
+```yaml
+build: cd proof && lake build model
+```
+
+</td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td>Environment variables for the commands. <code>$MUTPATCH_ROOT</code> is the folder of the copy, and <code>$$</code> is a dollar sign. Using a variable that isn't set is an error</td>
+<td>
+
+```yaml
+env:
+  LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/model
+```
+
+</td>
+</tr>
+<tr>
+<td><code>checks</code></td>
+<td>What each check reads. The first entry that matches is used</td>
+<td>
+
+```yaml
+checks:
+  - match: go test .*
+    packages: [./...]
+```
+
+</td>
+</tr>
+<tr>
+<td><code>checks[].match</code></td>
+<td><strong>Required.</strong> A regular expression for the <code>Check</code> trailer. Its groups are <code>$1</code>, <code>$2</code>, and so on in the other keys</td>
 <td>
 
 ```yaml
@@ -235,7 +251,7 @@ match: go test .*\./(\S+)$
 </td>
 </tr>
 <tr>
-<td><code>packages</code></td>
+<td><code>checks[].packages</code></td>
 <td>The Go packages under test. Their imports and <code>testdata</code> are included automatically</td>
 <td>
 
@@ -246,19 +262,19 @@ packages: [./$1]
 </td>
 </tr>
 <tr>
-<td><code>files</code></td>
+<td><code>checks[].files</code></td>
 <td>Anything else the check reads</td>
 <td>
 
 ```yaml
-files: [golden/$1, schema.sql]
+files: [proof, golden/$1]
 ```
 
 </td>
 </tr>
 <tr>
-<td><code>exclude</code></td>
-<td>Globs of files and folders to leave out. They match whole paths, and <code>*</code> does not match <code>/</code></td>
+<td><code>checks[].exclude</code></td>
+<td>Globs of files and folders to leave out, even if <code>files</code> has them. They match whole paths, and <code>*</code> does not match <code>/</code>. A glob that matches nothing is an error</td>
 <td>
 
 ```yaml
@@ -268,7 +284,7 @@ exclude: ["*.md", docs]
 </td>
 </tr>
 <tr>
-<td><code>tags</code></td>
+<td><code>checks[].tags</code></td>
 <td>Go build tags for <code>packages</code></td>
 <td>
 
@@ -279,19 +295,19 @@ tags: integration
 </td>
 </tr>
 <tr>
-<td><code>build</code>, <code>copy</code></td>
-<td>Replace the <code>build</code> or <code>copy</code> at the top. <code>build: ""</code> and <code>copy: []</code> turn them off</td>
+<td><code>checks[].build</code><br><code>checks[].copy</code></td>
+<td>Replace the <code>build</code> or <code>copy</code> at the top. These examples turn them off</td>
 <td>
 
 ```yaml
-build: go generate ./...
+build: ""
 copy: []
 ```
 
 </td>
 </tr>
 <tr>
-<td><code>serial</code></td>
+<td><code>checks[].serial</code></td>
 <td>With <code>true</code>, only one of these checks runs at a time, for checks that need a lot of memory. Other checks still run alongside</td>
 <td>
 
@@ -302,7 +318,7 @@ serial: true
 </td>
 </tr>
 <tr>
-<td><code>overlay</code></td>
+<td><code>checks[].overlay</code></td>
 <td>With <code>true</code>, bugs in Go code run faster, but not every check can use it. See <a href="#overlay">Overlay</a></td>
 <td>
 
@@ -314,18 +330,13 @@ overlay: true
 </tr>
 </table>
 
-The copy then contains only these files. If you forget one, the check usually fails even without the bug, and you see `BROKEN`. The exception is a test that skips itself when a file is missing, because then nobody notices.
+### What a check depends on
 
-A package brings in every file in its folder. For a package at the root that includes `README.md`, so you may want to leave some files out:
+Every mutant runs in its own copy of the repository. Without a matching entry in `checks`, that copy has all files, and editing any of them runs the mutant again.
 
-```yaml
-checks:
-  - match: ^go test .* \.$
-    packages: [.]
-    exclude: ["*.md", docs]
-```
+With an entry, the copy has only the files from `packages`, `files`, and `copy`, and only those count. If you forget one, the check usually fails even without the bug, and you see `BROKEN`. The exception is a test that skips itself when a file is missing, because then nobody notices.
 
-`exclude` wins over `files`, and a glob that matches nothing is an error.
+A package brings in every file in its folder. For a package at the root that includes `README.md`, which is what `exclude` is for.
 
 > [!WARNING]
 > Watch out for files that a check reads only when the bug is there. If such a file is excluded or missing from `files`, the check fails for that reason, and the bug counts as `caught`.
@@ -366,7 +377,7 @@ checks:
 
 Once a mutant passes, it doesn't run again until something it depends on changes. Its line says `cached`.
 
-By default it depends on every file except the other mutants. [`checks`](#say-what-a-check-reads) narrows that down. The patch itself, `env`, the `copy` files, the Go version and settings, and the platform always count.
+By default it depends on every file except the other mutants. [`checks`](#what-a-check-depends-on) narrows that down. The patch itself, `env`, the `copy` files, the Go version and settings, and the platform always count.
 
 `mutpatch` can't see changes to other tools, other environment variables, the network, or files at absolute paths. After one of those, run it with `--no-cache`.
 
