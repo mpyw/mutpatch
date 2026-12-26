@@ -5,15 +5,15 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/mpyw/mutpatch.svg)](https://pkg.go.dev/github.com/mpyw/mutpatch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Seeds bugs that you write as patch files, and requires a check to catch each one.
+Mutation testing with bugs you write yourself, as patch files.
 
 ## Overview
 
-A test that still passes with a bug in the code proves nothing about that bug. `mutpatch` applies one bug at a time and runs the check that must fail.
+You save a bug as a patch, together with the command that should fail because of it. `mutpatch` applies each patch to a copy of your repository, runs the command, and complains if it still passes.
 
-It works with any language, and does more on its own [for Go](#other-languages).
+The bugs can be in any language. [Go gets some extra help](#other-languages).
 
-A mutant is a `git diff` with a few lines above it:
+A patch (a "mutant") is plain `git diff` output with a few lines on top:
 
 ```diff
 100 gets no discount
@@ -35,6 +35,8 @@ index c8cf3c6..747ba3a 100644
  	return n
 ```
 
+If the tests never try exactly 100, this bug gets through:
+
 ```console
 $ mutpatch
 baseline  0:01  passes  go test -count=1 .
@@ -47,35 +49,29 @@ MISSED        mutants/boundary.patch: 100 gets no discount
 1 of 2 caught, 1 not as asked
 ```
 
-> [!NOTE]
-> `mutpatch` generates no mutants. To search for untested code, use a tool that flips operators for you. Then keep the bugs that matter as patches.
+`mutpatch` doesn't come up with bugs for you. If you want to find untested code, use a tool that flips operators automatically, and save the interesting ones here as patches.
 
 ## Install
 
 | Method | Command | Needs |
 | --- | --- | --- |
-| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/mutpatch@0.2.0"` | Nothing. Installs the prebuilt binary |
+| **[mise](https://mise.jdx.dev/)** *(recommended)* | `mise use "github:mpyw/mutpatch@0.2.0"` | Nothing, it downloads a binary |
 | `go tool` | `go get -tool github.com/mpyw/mutpatch/cmd/mutpatch@latest` | Go 1.27+ |
 | `go install` | `go install github.com/mpyw/mutpatch/cmd/mutpatch@latest` | Go 1.27+ |
-| Release archive | See below | Nothing |
 
-```bash
-mutpatch          # or: go tool mutpatch
-```
-
-It runs on macOS and Linux, and calls `git`.
+Then run `mutpatch`, or `go tool mutpatch` if you installed it that way. It runs on macOS and Linux and needs `git`.
 
 <details>
-<summary>Pin a version, or install from an archive</summary>
+<summary>Pinning a version, and installing from an archive</summary>
 
-`mise use` pins the version in the project's `mise.toml`, so every checkout and CI run the same one. Add `-g` to install it for every project on your machine instead.
+`mise use` writes the version to the project's `mise.toml`, so CI runs the same one as you do. With `-g` it is installed for your whole machine instead.
 
 ```toml
 [tools]
 "github:mpyw/mutpatch" = "0.2.0"
 ```
 
-From a release archive, verified against the published checksums:
+To install from a release archive and check its checksum:
 
 ```bash
 VERSION=0.2.0
@@ -90,19 +86,19 @@ tar xzf "mutpatch_${VERSION}_darwin_arm64.tar.gz"
 
 ## Write a mutant
 
-1. Edit the code to add the bug.
-2. Save `git diff` to `mutants/<name>.patch`. Folders below `mutants` are fine.
-3. Take the bug out of your checkout.
-4. Add the name, a blank line, and the trailers above the diff.
+1. Put the bug in the code.
+2. Save `git diff` to `mutants/<name>.patch`. Subfolders are fine.
+3. Revert the bug.
+4. At the top of the patch, write a name, a blank line, and at least a `Check:` line.
 
 | Trailer | Meaning |
 | --- | --- |
-| `Check` | **Required.** The shell command that must fail with the bug |
-| `Expect` | A regular expression that the output of the failed check must match |
-| `Build` | A command that must still pass with the bug. It runs before the check |
-| `Open` | Why no check catches the bug yet, such as an issue number |
+| `Check` | **Required.** The shell command that should fail |
+| `Expect` | A regular expression that the output of the failing check has to match |
+| `Build` | A command that has to pass even with the bug, run before the check |
+| `Open` | Why nothing catches this bug yet, for example an issue number |
 
-Prose may stand between the name and the trailers. A patch may change several files, in any language.
+You can write an explanation between the name and these lines. One patch can touch several files.
 
 ## Outcomes
 
@@ -111,40 +107,34 @@ Prose may stand between the name and the trailers. A patch may change several fi
 | `caught` | The check failed with the bug | ✅ |
 | `open` | The check passed, and the mutant has an `Open` trailer | ✅ |
 | `MISSED` | The check passed with the bug | ❌ |
-| `STALE` | The mutant has an `Open` trailer, but the check catches it | ❌ |
+| `STALE` | The mutant has an `Open` trailer, but the check does catch it | ❌ |
 | `INCONCLUSIVE` | The patch does not apply, the check did not fail by itself, or it printed nothing that `Expect` matches | ❌ |
 | `BROKEN` | The check fails without the bug, or the bug does not build | ❌ |
 
-The exit status is 0 when all pass, 1 when one does not, and 2 on an error.
+`mutpatch` exits with 0 if every mutant passes, 1 if one doesn't, and 2 if something went wrong.
 
-> [!WARNING]
-> git finds the place of a patch by the lines around it. If the same lines occur twice and the code moved, the bug may land in the other place.
+Patches are applied with git, which looks at the surrounding lines. If your code has moved and those lines appear twice in the file, the bug can end up in the wrong one.
 
 ## Options
 
 | Option | Meaning |
 | --- | --- |
 | `--run REGEXP` | Run only the mutants whose path or text matches |
-| `--shard K/N` | Run part K of N. Use it to split CI jobs. The path of a mutant decides its part, so new mutants move no others |
+| `--shard K/N` | Run part K of N, to split the work over CI jobs. The part depends on the path, so adding a mutant never moves the others |
 | `--jobs N`, `-j N` | Run N mutants at once. The default is the number of CPUs |
 | `--timeout DURATION` | Stop a command after this long. The default is `10m` |
-| `--fail-fast` | Pass `-failfast` to `go test`. It is faster, but may not name every test that catches a bug |
-| `--cache-dir FOLDER` | Keep results here. The default is `mutpatch` in your cache folder. `MUTPATCH_CACHE_DIR` sets it too |
-| `--no-cache` | Run every mutant, and keep no result |
-| `--list` | Print the mutants and run nothing |
+| `--fail-fast` | Pass `-failfast` to `go test`. Faster, but the result may not name every test that catches a bug |
+| `--cache-dir FOLDER` | Where to keep results. The default is `mutpatch` in your cache folder. You can also set `MUTPATCH_CACHE_DIR` |
+| `--no-cache` | Run every mutant and save nothing |
+| `--list` | Only list the mutants |
 
 ## Configure
 
-You need no settings to start. Add `.mutpatch.yaml` at the root for one of these reasons:
-
-| You want to | Write |
-| --- | --- |
-| Give the commands something that git ignores, a build, or a variable | [`copy`, `build`, `env`](#prepare-the-copies) |
-| Keep cached results when an unrelated file changes | [`checks`](#say-what-a-check-reads) |
+It works without any settings. Add a `.mutpatch.yaml` at the root if your checks need [something that isn't in git](#prepare-the-copies), or if you want to [run less after each edit](#say-what-a-check-reads).
 
 ### Prepare the copies
 
-Each mutant runs in its own copy of the repository. These keys at the top of the file prepare it:
+Each mutant gets its own copy of the repository. If your checks need more than what is in git, set it up here:
 
 ```yaml
 copy: [proof/.lake]
@@ -155,15 +145,15 @@ env:
 
 | Key | Meaning |
 | --- | --- |
-| `copy` | Files and folders that git ignores, but the commands need |
-| `build` | A command that runs once without a bug, and again before each check with the bug in place |
+| `copy` | Ignored files and folders to copy as well |
+| `build` | A command to run once without a bug, and then before each check with the bug in place |
 | `env` | Environment variables for the commands |
 
-In `env`, `$MUTPATCH_ROOT` is the folder of the copy. A variable that is not set is an error. Write `$$` for a dollar sign.
+`$MUTPATCH_ROOT` is the folder of the copy. Using a variable that isn't set is an error. For a literal dollar sign, write `$$`.
 
 ### Say what a check reads
 
-Without `checks`, an edit to any file runs every mutant again. An entry in `checks` says which files matter to a check:
+By default, editing any file runs every mutant again. `checks` tells `mutpatch` which files a check depends on:
 
 ```yaml
 checks:
@@ -171,9 +161,9 @@ checks:
     packages: [./price]
 ```
 
-It reads: "If the `Check` of a mutant matches `go test .*\./price$`, only the package `./price` matters." An edit to another package then keeps the result.
+Now mutants whose `Check` is `go test ... ./price` only run again when the `price` package or something it imports changes.
 
-One entry can serve every package. Put a group in `match`, and use it as `$1`:
+You don't need an entry for every package. Capture the name in `match` and use it as `$1`:
 
 ```yaml
 checks:
@@ -182,29 +172,24 @@ checks:
     files: [golden/$1]
 ```
 
-| `Check` of the mutant | `$1` | `packages` | `files` |
-| --- | --- | --- | --- |
-| `go test -run TestTotal ./price` | `price` | `./price` | `golden/price` |
-| `go test ./cart` | `cart` | `./cart` | `golden/cart` |
-| `make lint` | No match | All files matter | All files matter |
+For `go test ./cart`, that means the package `./cart` and the folder `golden/cart`. A check that matches no entry, such as `make lint`, still depends on every file.
 
-These keys can stand in an entry:
+An entry can have these keys:
 
 | Key | Meaning |
 | --- | --- |
 | `match` | **Required.** A regular expression for the `Check` trailer. The first entry that matches is used |
-| `packages` | The Go packages that the check tests. Their imports and `testdata` are added for you |
-| `files` | Other files and folders that the check reads |
-| `exclude` | Files and folders that the check does not read, as globs of whole paths. A `*` does not match a `/` |
+| `packages` | The Go packages under test. Their imports and `testdata` are included automatically |
+| `files` | Anything else the check reads |
+| `exclude` | Globs of files and folders to leave out. They match whole paths, and `*` does not match `/` |
 | `tags` | Go build tags for `packages`, such as `tags: integration` |
-| `build`, `copy` | Used in place of the `build` or `copy` at the top. Write `build: ""` or `copy: []` for none |
-| `serial` | `true` runs one such check at a time, beside the others. Use it for checks that need much memory |
-| `overlay` | `true` is faster for bugs in Go code, but not safe for every check. See [Overlay](#overlay) |
+| `build`, `copy` | Replace the `build` or `copy` at the top. `build: ""` and `copy: []` turn them off |
+| `serial` | With `true`, only one of these checks runs at a time, for checks that need a lot of memory. Other checks still run alongside |
+| `overlay` | With `true`, bugs in Go code run faster, but not every check can use it. See [Overlay](#overlay) |
 
-> [!IMPORTANT]
-> The check runs with only these files. If you forget one, most checks fail without a bug, and the mutant is `BROKEN`. A check that skips a test when a file is missing hides the mistake.
+The copy then contains only these files. If you forget one, the check usually fails even without the bug, and you see `BROKEN`. The exception is a test that skips itself when a file is missing, because then nobody notices.
 
-A package counts with all files in its folder. If it is at the root, an edit to `README.md` runs its mutants again. Exclude such files:
+A package brings in every file in its folder. For a package at the root that includes `README.md`, so you may want to leave some files out:
 
 ```yaml
 checks:
@@ -213,28 +198,22 @@ checks:
     exclude: ["*.md", docs]
 ```
 
-If the check needs one of them after all, it fails without a bug, and the mutant is `BROKEN`. A glob that matches no file is an error. A file that is in `files` too is excluded.
+`exclude` wins over `files`, and a glob that matches nothing is an error.
 
 > [!WARNING]
-> Do not exclude a file that only a bug makes the check read. The check then fails because the file is missing, and the bug counts as `caught`. A file that you forgot in `files` does the same.
+> Watch out for files that a check reads only when the bug is there. If such a file is excluded or missing from `files`, the check fails for that reason, and the bug counts as `caught`.
 
 ## Other languages
 
-A bug can be in any file, and a check is any shell command. Go does not have to be installed. These parts are only automatic for Go:
+A check is just a shell command, so you can use `mutpatch` for any language, even without Go installed. With Go, `mutpatch` recognizes compile errors, finds the files a check reads from `packages`, and names the tests that caught a bug. For other languages you do a bit more yourself:
 
-| | Go | Other languages |
-| --- | --- | --- |
-| A bug that does not build | Seen in the output of `go` | **Write a `Build` trailer** |
-| The files that a check reads | Found from `packages` | Write them in `files` |
-| The tests that caught a bug | Named in the result | Not named |
-| Dependencies that git ignores | Not in the repository | Write them in `copy` |
+- Add a `Build` trailer. Without it, a syntax error counts as `caught`, although no test ever ran.
+- List what the check reads in `files`.
+- List ignored dependencies, such as `node_modules`, in `copy`.
 
-> [!WARNING]
-> Without `Build`, a syntax error counts as `caught`. The check fails, but it never judged the bug.
+There is a small [example](examples) project for [JavaScript](examples/javascript), [TypeScript](examples/typescript), [PHP](examples/php), [Go](examples/go), [Rust](examples/rust), [Java](examples/java), [Kotlin](examples/kotlin), [Swift](examples/swift), and [C#](examples/csharp).
 
-[`examples`](examples) has a small project to copy from for each of these: [JavaScript](examples/javascript), [TypeScript](examples/typescript), [PHP](examples/php), [Go](examples/go), [Rust](examples/rust), [Java](examples/java), [Kotlin](examples/kotlin), [Swift](examples/swift), and [C#](examples/csharp).
-
-A mutant for JavaScript looks like this:
+A JavaScript mutant looks like this:
 
 ```diff
 the total ignores the tax
@@ -245,7 +224,7 @@ Build: node --check src/total.js
 diff --git a/src/total.js b/src/total.js
 ```
 
-The settings give each copy `node_modules`, and say what such a check reads:
+And its settings:
 
 ```yaml
 copy: [node_modules]
@@ -254,22 +233,21 @@ checks:
     files: [src, test/$1.test.js, package.json, package-lock.json]
 ```
 
-The cache does not see which `node` or `php` runs. Write its version in `mise.toml` or `.tool-versions`. A change there runs the mutants again.
+`mutpatch` can't tell which version of `node` or `php` you have. Pin it in `mise.toml` or `.tool-versions`, and changing it there runs the mutants again.
 
 ## Cache
 
-A mutant that passed is not run again while its inputs are the same. Its line then says `cached`.
+Once a mutant passes, it doesn't run again until something it depends on changes. Its line says `cached`.
 
-By default the inputs are all files except the mutants, so any edit runs everything again. To keep more, [say what a check reads](#say-what-a-check-reads).
+By default it depends on every file except the other mutants. [`checks`](#say-what-a-check-reads) narrows that down. The patch itself, `env`, the `copy` files, the Go version and settings, and the platform always count.
 
-These are part of the inputs too: the patch and its trailers, `env`, the `copy` files, the Go version and settings, and the platform.
+`mutpatch` can't see changes to other tools, other environment variables, the network, or files at absolute paths. After one of those, run it with `--no-cache`.
 
-> [!WARNING]
-> `mutpatch` cannot see a change in other tools, other environment variables, the network, or absolute paths. Use `--no-cache` after one.
+A flaky check counts as `caught` whenever it happens to fail, and that result is cached too. Fix flaky checks first.
 
 ## GitHub Actions
 
-The action runs `mutpatch`, and keeps the results for the next run.
+The action runs `mutpatch` and keeps the results for the next run.
 
 ```yaml
 jobs:
@@ -287,56 +265,37 @@ jobs:
           shard: ${{ matrix.shard }}
 ```
 
-It uses the `mutpatch` that is installed. If there is none, it builds its own version, which needs Go 1.21 or later on the runner.
+It uses the installed `mutpatch`. If there isn't one, it builds it, which needs Go 1.21 or later on the runner.
 
 | Input | Meaning |
 | --- | --- |
-| `args` | Arguments for `mutpatch`, one on each line. Write an option as `--jobs=4` |
+| `args` | Arguments for `mutpatch`, one per line, with options written as `--jobs=4` |
 | `shard` | The part to run, as `K/N`. The default is all |
 | `working-directory` | The root of the repository to check |
-| `cache` | `false` keeps no results. The default is `true` |
+| `cache` | Whether to keep results. The default is `true` |
 
 ## How it works
 
-1. Your checkout is copied once, uncommitted changes included. An edit during the run changes nothing.
-2. Each distinct check first runs without a bug. A check that fails there would catch everything.
-3. Each mutant gets a new copy, which is thrown away after it. Nothing that a check writes reaches another mutant.
-4. The bug is committed in that copy. So a check may ask git for changes, such as `git diff --exit-code` after `go generate`.
+1. `mutpatch` copies your checkout, including uncommitted changes. You can keep editing while it runs.
+2. It runs each check once without any bug. A check that already fails would "catch" everything.
+3. It applies each mutant in a fresh copy and commits it there. That way a check like `go generate && git diff --exit-code` works.
+4. It runs the check and deletes the copy.
 
-Only a check that fails by itself catches a bug. These are not `caught`:
+Your checkout is only read. The checks run with your permissions though, so they can still write to absolute paths.
 
-| What happened | Outcome |
-| --- | --- |
-| The check timed out, was killed, or calls a command that is missing | `INCONCLUSIVE` |
-| `go test`, `go build`, or `go vet` says that the code does not build | `BROKEN` |
+A check has to fail by itself to catch a bug. If it times out, is killed, or calls a command that doesn't exist, the mutant is `INCONCLUSIVE`. If `go test`, `go build`, or `go vet` says the code doesn't compile, it is `BROKEN`. When that is the failure you want, put the message in `Expect`, and it counts as `caught`. Only a timeout is always `INCONCLUSIVE`.
 
-If the bug is meant to do one of these, name what the check prints with `Expect`. A match is `caught`. Only a timeout stays `INCONCLUSIVE`.
+On APFS, Btrfs, and XFS the copies share their data on disk, so they are cheap. On other file systems, a large folder in `copy` is copied in full for every mutant.
 
 ### Overlay
 
-With `overlay: true`, a bug in a `.go` file outside `testdata` reaches the go command through its `-overlay` flag. The mutants then share one copy of the repository.
+Normally every mutant has its own copy. With `overlay: true`, mutants share one copy, and `mutpatch` passes the bug to Go with its `-overlay` flag. This works for `.go` files outside `testdata`.
 
 > [!CAUTION]
-> Use it only for checks that do not read Go source files from disk. Such a check sees the bug in the compiled code, but not in the file. It can fail for that alone, and the mutant is wrongly `caught`. A test that compares generated code with its generator is one example.
+> Don't use it for checks that read Go source files from disk, such as a test that compares generated code with its generator. The compiled code has the bug but the file doesn't. The check can fail because of that, and the mutant is wrongly `caught`.
 
-- The line of a mutant ends with `via overlay` when it was caught that way.
-- A mutant that is not `caught` through the overlay runs again in its own copy.
-- If a check writes to the shared copy, `mutpatch` notices. It then uses a copy for each mutant.
+Mutants caught this way are marked `via overlay`. The rest run again in their own copy, to be sure. If a check writes to the shared copy, `mutpatch` notices and goes back to one copy per mutant.
 
 ### Go flags
 
-`GOFLAGS` gets two flags for `go test`:
-
-| Flag | Why |
-| --- | --- |
-| `-vet=off` | A bug that vet reports would not get to the tests |
-| `-count=1` | Go could answer from a result without the bug |
-
-> [!WARNING]
-> A check that fails at random counts as `caught` when it does so. That result is kept too. Fix such a check first.
-
-> [!NOTE]
-> The copies clone file blocks where the file system can, as on APFS, Btrfs, and XFS. Elsewhere a large folder in `copy` is copied in full for each mutant.
-
-> [!IMPORTANT]
-> Your checkout is only read. A check still runs with your permissions, so it can write to absolute paths.
+`mutpatch` adds two flags to `GOFLAGS` for `go test`. `-vet=off` lets a bug reach the tests even if vet would complain about it. `-count=1` stops Go from answering with a cached result from before the bug.
