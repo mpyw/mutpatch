@@ -349,7 +349,7 @@ A check is just a shell command, so you can use `mutpatch` for any language, eve
 - List what the check reads in `files`.
 - List ignored dependencies, such as `node_modules`, in `copy`.
 
-There is a small [example](examples) project for [JavaScript](examples/javascript), [TypeScript](examples/typescript), [PHP](examples/php), [Go](examples/go), [Rust](examples/rust), [Java](examples/java), [Kotlin](examples/kotlin), [Swift](examples/swift), and [C#](examples/csharp).
+There is a small [example](examples) project for [JavaScript](examples/javascript), [TypeScript](examples/typescript), [PHP](examples/php), [Go](examples/go), [Rust](examples/rust), [Java](examples/java), [Kotlin](examples/kotlin), [Swift](examples/swift), [C#](examples/csharp), and [Lean](examples/lean).
 
 A JavaScript mutant looks like this:
 

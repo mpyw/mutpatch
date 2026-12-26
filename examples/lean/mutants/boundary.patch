@@ -1,0 +1,13 @@
+100 gets no discount
+
+Check: lake build PriceProof
+Build: lake build Price
+
+diff --git a/Price.lean b/Price.lean
+--- a/Price.lean
++++ b/Price.lean
+@@ -1,3 +1,3 @@
+ /-- Takes 10% off from 100 up. -/
+ def total (n : Nat) : Nat :=
+-  if n ≥ 100 then n * 9 / 10 else n
++  if n > 100 then n * 9 / 10 else n

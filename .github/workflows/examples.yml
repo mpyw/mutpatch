@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript, typescript, php, go, rust, java, kotlin, swift, csharp]
+        language: [javascript, typescript, php, go, rust, java, kotlin, swift, csharp, lean]
         include:
           - language: typescript
             setup: npm ci

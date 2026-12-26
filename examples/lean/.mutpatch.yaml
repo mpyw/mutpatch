@@ -1,0 +1,3 @@
+checks:
+  - match: lake build (\S+)Proof$
+    files: ["$1.lean", "${1}Proof.lean", lakefile.toml, lake-manifest.json]

@@ -1,0 +1,8 @@
+name = "price"
+defaultTargets = ["Price"]
+
+[[lean_lib]]
+name = "Price"
+
+[[lean_lib]]
+name = "PriceProof"

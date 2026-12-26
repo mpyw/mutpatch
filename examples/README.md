@@ -27,6 +27,7 @@ baseline  0:02  passes  cargo test --test total
 | [Kotlin](kotlin) with Gradle | `gradle -q test --tests PriceTest` | `gradle -q classes` | |
 | [Swift](swift) | `swift test --filter PriceTests` | `swift build` | |
 | [C#](csharp) | `dotnet test --project tests --filter-class PriceTests` | `dotnet build src` | |
+| [Lean](lean) | `lake build PriceProof` | `lake build Price` | |
 
 > [!WARNING]
 > `Build` is not a formality. In every language here but Go, a syntax error without it counts as `caught`.
@@ -37,5 +38,6 @@ baseline  0:02  passes  cargo test --test total
 | --- | --- |
 | Dependencies that git ignores go into `copy` | [TypeScript](typescript/.mutpatch.yaml), [PHP](php/.mutpatch.yaml) |
 | Build daemons are off. One would outlive the copy that it was started in | [Kotlin](kotlin/gradle.properties), [C#](csharp/.mutpatch.yaml) |
+| A proof can be the check, in place of a test | [Lean](lean/PriceProof.lean) |
 | `overlay` makes Go mutants faster | [Go](go/.mutpatch.yaml) |
 | `files` keeps the results of a test when another test changes | All but Go, which uses `packages` |
